@@ -279,7 +279,7 @@ function graph({curves=[],dots=[]}){
   return `<svg class="graph" viewBox="0 0 ${T} ${T}" role="img" aria-label="Coordinate graph from −8 to 8 on both axes"><defs><clipPath id="${id}"><rect x="${P}" y="${P}" width="${W}" height="${W}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g>${dd}</svg>`;
 }
 
-const UNITS={'2':{name:'Unit 2',title:'Linear and Quadratic Functions',test:'test'},'3':{name:'Unit 3',title:'Polynomials and Complex Numbers',test:'test3',reviews:['rev3a','rev3b','sign3']},'4':{name:'Unit 4',title:'Polynomial Functions',test:'test4'}};
+const UNITS={'2':{name:'Unit 2',title:'Linear and Quadratic Functions',test:'test'},'3':{name:'Unit 3',title:'Polynomials and Complex Numbers',test:'test3',reviews:['rev3a','rev3b','sign3']},'4':{name:'Unit 4',title:'Polynomial Functions',test:'test4',reviews:['rev4']}};
 const SECTIONS=[
  {unit:'2',id:'2.1',title:'Linear Equations',desc:'Slope, slope-intercept and standard form, intercepts, parallel and perpendicular lines'},
  {unit:'2',id:'2.2',title:'Vertex Form of a Quadratic',desc:'Vertex, max or min, transformations, finding a, reading graphs'},
@@ -1219,6 +1219,7 @@ g['4.7']=[
   hint:`Divide by ${M(sh(rs[0]))} and ${M(sh(rs[1]))}. What is left is ${M('x² + a number')}. Set it to 0 and take the square root of a negative.`,
   steps:[`Dividing by ${M(sh(rs[0]))} and ${M(sh(rs[1]))} leaves ${M(`x² + ${k*k}`)}.`,M(`x² = −${k*k}  →  x = ±${ki(k)}`),`The four zeros are ${M(neg(rs[0]))}, ${M(neg(rs[1]))}, ${M(ki(k))}, ${M('−'+ki(k))}.`]}},
 ];
+window.G4H={terms,scr,endsMC,endsOf,synth,synTable,synSteps,ivs,fs1,pw1,nth,zlabels,segsOf,distinct};
 return g;
 })();
 Object.assign(GEN,GEN4);
@@ -1504,6 +1505,93 @@ SG.negSq=()=>{const k=ri(2,7),v=pick([0,1,2]);let eq,val,st;
   hint:`Put the negative number in parentheses: ${M(`(−${k})² = ${k*k}`)}, a positive number. A minus sign in front of ${M('x²')} is applied after squaring.`,steps:st}};
 SG.disc=W('3.9',GEN3['3.9'][0]);
 REVIEWS.sign3=[SG.neg,SG.subUnpaired,SG.cfm,SG.firstStep, SG.monoMul,SG.coefX2,SG.binTri,SG.monos, SG.soapFill,SG.cubeDiff,SG.cubeSum,SG.cubeGCF, SG.conj,SG.topMul,SG.realDiv,SG.iSq, SG.move,SG.addHalf,SG.negSq,SG.disc];
+
+/* ---- Unit 4 test review (same order as the teacher's sheet, new numbers each time) ---- */
+REVIEW_NAMES.rev4='Unit 4 Test Review';
+REVIEW_DESC.rev4='Follows the teacher’s 15 questions: all zeros, standard form and end behavior, reading sign and increasing intervals, factored form from a graph, dividing, checking a factor';
+REVIEW_TAG.rev4='R';
+const R4={};
+const tvx=i=>i===0?'':i===1?'x':'x'+sup(i);
+// #1–4 find all zeros (factor by grouping)
+const zg=kind=>()=>{const H=window.G4H;const r=nz(-6,6);let c,pairOK,pairD,pairWrong,real3=null;
+  if(kind==='imagSq'){const k=ri(2,4);c=k*k;pairOK=`±${k}i`;pairWrong=[`±${k}`,`±${c}i`,`±i√${k}`]}
+  else if(kind==='imagRad'){c=pick([2,3,5,6,7]);pairOK=`±i√${c}`;pairWrong=[`±√${c}`,`±${c}i`,`±${c}`]}
+  else if(kind==='realRad'){c=-pick([2,3,5,6,7]);pairOK=`±√${-c}`;pairWrong=[`±i√${-c}`,`±${-c}`,`±${-c}i`]}
+  else {let k;do k=ri(1,4);while(k===Math.abs(r));c=-k*k;real3=[r,k,-k].sort((a,b)=>a-b)}
+  const withX=kind==='imagRad'&&Math.random()<.5;
+  let A=pmul([-r,1],[c,0,1]);if(withX)A=pmul([0,1],A);
+  const inner=withX?`x(${pd(pmul([-r,1],[c,0,1]))})`:pd(A);
+  const g1=`x²${sh(r)}`,g2=`${neg(c)}${sh(r)}`;
+  const steps=[...(withX?[`Every term has an ${M('x')}: factor it out. ${M(`f(x) = ${inner}`)}. That gives the zero ${M('0')}.`]:[]),
+    `Group the first two terms and the last two: ${M(`${g1} ${c<0?'−':'+'} ${Math.abs(c)}${sh(r)}`)}.`,
+    `Both groups share ${M(sh(r))}: ${M(`${sh(r)}(x² ${c<0?'−':'+'} ${Math.abs(c)})`)}.`,
+    `${M(`${sh(r)} = 0`)} gives ${M(`x = ${neg(r)}`)}. ${M(`x² ${c<0?'−':'+'} ${Math.abs(c)} = 0`)} gives ${M(`x² = ${neg(-c)}`)}, so ${M(`x = ${real3?'±'+Math.sqrt(-c):pairOK}`)}.`];
+  const hint=`No factor is given: try grouping. Factor ${M('x²')} out of the first two terms and a number out of the last two. ${withX?`But first, every term has an ${M('x')}: take it out.`:''}`;
+  const sec='4.7',eq=`f(x) = ${pd(A)}`;
+  if(real3)return {sec,prompt:`Find all the zeros.`,eq,fields:window.G4H.zlabels(3).map((l,i)=>F(l,real3[i])),hint,steps};
+  const rz=withX?[0,r].sort((a,b)=>a-b):[r];
+  return [{sec,prompt:`Find all the zeros. Start with the real zero${rz.length>1?'s':''} you get from factoring${rz.length>1?' (smaller first)':''}.`,eq,
+     fields:rz.length>1?[F('smaller real zero',rz[0]),F('larger real zero',rz[1])]:[F('real zero',r)],hint,steps},
+   {sec,type:'mc',prompt:`Same function, ${M(eq)}. What are the other two zeros?`,...mc(M(pairOK),pairWrong.map(M)),
+     hint:`Set the ${M('x²')} factor equal to 0 and solve. The square root of a negative number gives ${M('i')}.`,steps:steps.slice(-1)}]};
+R4.z1=zg('imagSq');R4.z2=zg('imagRad');R4.z3=zg('realRad');R4.z4=zg('real3');
+// #5–8 standard form, degree, terms, leading coefficient, end behavior
+R4.std=()=>{const H=window.G4H;let A,d;for(;;){d=ri(3,7);A=[];for(let i=0;i<=d;i++)A.push(i<d&&Math.random()<.5?0:nz(-10,10));A[d]=nz(-10,10);if(A.filter(v=>v).length>=3&&A.filter(v=>v).length<=5)break}
+  const nz_=A.map((c,i)=>[c,i]).filter(t=>t[0]&&t[1]<d);let T=A.map((c,i)=>[c,i]).filter(t=>t[0]);let split=null;
+  if(nz_.length&&Math.random()<.7){const [c,i]=pick(nz_);let a;do a=nz(-9,9);while(a===c);split=[i,a,c-a];T=T.filter(t=>t[1]!==i).concat([[a,i],[c-a,i]])}
+  const disp=poly(shuffle(T).map(([c,i])=>[c,tvx(i)])),n=A.filter(v=>v).length,l=A[d];
+  const q1={sec:'4.1',prompt:`Write the polynomial in standard form (largest exponent first, like terms combined). Then give its degree, number of terms and leading coefficient.`,eq:`f(x) = ${disp}`,
+    fields:[EX('standard form: f(x) =',pa(A),pd(A),'expanded'),F('degree',d),F('number of terms',n),F('leading coefficient',l)],
+    hint:`${split?`Two terms have ${M(tvx(split[0]))}: combine them first. `:''}Then order the terms from the largest exponent down. Count terms after combining.`,
+    steps:[...(split?[M(`${poly([[split[1],tvx(split[0])],[split[2],tvx(split[0])]])} = ${poly([[split[1]+split[2],tvx(split[0])]])}`)]:[]),M(`f(x) = ${pd(A)}`),`Degree ${M(String(d))}, ${n} terms, leading coefficient ${M(neg(l))}.`]};
+  const q2={sec:'4.1',type:'mc',prompt:`Same function, ${M(`f(x) = ${pd(A)}`)}. Describe the end behavior.`,...H.endsMC(d,l),
+    hint:`Look only at the leading term ${M(poly([[l,tvx(d)]]))}. Even degree: both ends go the same way. Odd degree: opposite ways. Positive leading coefficient: the right side goes up.`,
+    steps:[`Degree ${M(String(d))} is ${d%2?'odd':'even'}; leading coefficient ${M(neg(l))} is ${l>0?'positive':'negative'}.`,H.endsOf(d,l)+'.']};
+  return [q1,q2]};
+// #9 sign and increasing / decreasing intervals
+R4.sketch=()=>{const H=window.G4H;let rs;for(;;){rs=H.distinct(pick([4,5]),-7,7,2).sort((a,b)=>a-b);if(rs[rs.length-1]-rs[0]<=13)break}
+  const n=rs.length,sg=pick([1,-1]),S=H.segsOf(rs,sg),tp=rs.slice(0,-1).map((z,i)=>(z+rs[i+1])/2);
+  const P=S.filter(x=>x.s>0).map(x=>x.iv),N=S.filter(x=>x.s<0).map(x=>x.iv);
+  const pieces=rs.map((z,j)=>({iv:[j===0?null:tp[j-1],j===n-1?null:tp[j]],up:S[j+1].s>0}));
+  const I=pieces.filter(p=>p.up).map(p=>p.iv),D=pieces.filter(p=>!p.up).map(p=>p.iv);
+  const nMax=tp.filter((t,i)=>S[i+1].s>0).length,nMin=tp.length-nMax;
+  const info=`${M('f(x)')} is positive on ${M(H.ivs(P))}<br>${M('f(x)')} is negative on ${M(H.ivs(N))}<br>${M('f(x)')} is increasing on ${M(H.ivs(I))}<br>${M('f(x)')} is decreasing on ${M(H.ivs(D))}`;
+  const labs=n===4?H.nth:['smallest zero','2nd zero','middle zero','4th zero','largest zero'];
+  const left=S[0].s>0?'up':'down',right=S[n].s>0?'up':'down',eb=`Left side ${left}, right side ${right}`;
+  const ENDS=['Left side down, right side down','Left side down, right side up','Left side up, right side down','Left side up, right side up'];
+  return [{sec:'4.2',prompt:`Use the information to picture the graph.<br>${info}<br>Where does the graph cross the x-axis?`,fields:labs.map((l,i)=>F(l,rs[i])),
+     hint:`The graph crosses the x-axis where it switches between positive and negative: at the ends of the positive and negative intervals.`,
+     steps:[`The sign changes at ${rs.map(v=>M(neg(v))).join(', ')}.`]},
+   {sec:'4.2',prompt:`Same graph.<br>${info}<br>How many relative maximums (peaks) and relative minimums (valleys) does it have? What is the x-value of the first turning point from the left?`,
+     fields:[F('relative maximums',nMax),F('relative minimums',nMin),FD('x-value of first turning point',tp[0])],
+     hint:`A peak is where the graph goes from increasing to decreasing. A valley is where it goes from decreasing to increasing.`,
+     steps:[`Turning points at ${tp.map(v=>M(neg(v))).join(', ')}.`,`${nMax} peak${nMax===1?'':'s'} and ${nMin} valley${nMin===1?'':'s'}.`]},
+   {sec:'4.2',type:'mc',prompt:`Same graph.<br>${info}<br>Describe the end behavior.`,...mc(eb,ENDS.filter(e=>e!==eb)),
+     hint:`Look at the first and last intervals: positive on ${M('(−∞, …)')} means the left side is up.`,
+     steps:[`Far left: ${S[0].s>0?'positive':'negative'}, so the left side is ${left}. Far right: ${S[n].s>0?'positive':'negative'}, so the right side is ${right}.`]}]};
+// #14 divide by a two-term quadratic like 10x² − 5
+const ldivSteps=(A,B)=>{let R=A.slice(),out=[],Q=Array(Math.max(1,A.length-B.length+1)).fill(0);const db=B.length-1,lb=B[db];
+  for(let i=R.length-1;i>=db;i--){const c=R[i]/lb;if(!c)continue;const e=i-db;Q[e]=c;const sub=pmul(mono(c,e),B);
+    out.push(`${M(`${poly([[R[i],tvx(i)]])} ÷ ${poly([[lb,tvx(db)]])} = ${poly([[c,tvx(e)]])}`)}. Multiply: ${M(`${poly([[c,tvx(e)]])}(${pd(B)}) = ${pd(sub)}`)}. Subtract.`);
+    R=padd(R,psc(sub,-1));}
+  return {Q,steps:out}};
+R4.divQuad=()=>{const k=pick([2,3,5,10]),m=nz(-6,6),B=[m,0,k],Q=[nz(-7,7),nz(-6,6),1],A=pmul(Q,B),L=ldivSteps(A,B);
+  return {sec:'4.4',prompt:`Divide. The divisor has no ${M('x')} term: use a placeholder ${M('0x')}. Type your answer using ^ for powers.`,eqHTML:`<div class="eq">${FR(pd(A),pd(B))}</div>`,
+    fields:[EX('quotient',pa(Q),pd(Q),'expanded')],
+    hint:`Write the divisor as ${M(`${poly([[k,'x²']])} + 0x ${m<0?'−':'+'} ${Math.abs(m)}`)}. Divide the leading terms, multiply, subtract, and repeat.`,
+    steps:L.steps.concat([`Quotient: ${M(pd(Q))}, remainder 0.`])}};
+// #15 is (x − p) a factor? write as a product
+R4.isFactor=()=>{const H=window.G4H;const p=nz(-4,4),g=pick([1,2,3,5,10]),Q=[g*nz(-6,6),g*nz(-6,6),g];let A=pmul([-p,1],Q);
+  const yes=Math.random()<.7;if(!yes)A=padd(A,[nz(-9,9)]);const s=H.synth(A,p);
+  const q1={sec:'4.5',type:'mc',prompt:`Is ${M(sh(p))} a factor of ${M(pd(A))}?`,...mc(yes?'Yes, the remainder is 0':'No, the remainder is not 0',[yes?'No, the remainder is not 0':'Yes, the remainder is 0','Yes, because the quotient has no remainder term','Not enough information']),
+    hint:`Divide by ${M(sh(p))} (synthetic division with ${M(neg(p))} in the box). It is a factor only if the remainder is 0.`,steps:H.synSteps(p,A)};
+  if(!yes)return q1;
+  return [q1,{sec:'4.5',prompt:`${M(sh(p))} is a factor of ${M(pd(A))}. Write the polynomial as a product of factors: ${M(sh(p))} times the quotient. Type it with parentheses.`,
+    fields:[EX('product',`(x${p<0?'+':'-'}${Math.abs(p)})(${pa(Q)})`,`${sh(p)}(${pd(Q)})`,'factored',2)],
+    hint:`The quotient from the synthetic division is the other factor.`,steps:[H.synSteps(p,A)[1],M(`${pd(A)} = ${sh(p)}(${pd(Q)})`)]}]};
+REVIEWS.rev4=[R4.z1,R4.z2,R4.z3,R4.z4, R4.std,R4.std,R4.std,R4.std, R4.sketch,
+  W('4.6',GEN4['4.6'][5]),W('4.6',GEN4['4.6'][5]),
+  W('4.4',GEN4['4.4'][3]),W('4.3',GEN4['4.3'][3]),R4.divQuad, R4.isFactor];
 function makeSet(sec){
   if(typeof sec==='string'&&sec.startsWith('chk'))return makeCheck(sec);
   if(REVIEWS[sec]){const out=[];for(const g of REVIEWS[sec]){const r=g();(Array.isArray(r)?r:[r]).forEach(q=>out.push(q))}return out}
@@ -1717,7 +1805,7 @@ function gateFor(sec){
 }
 const fmtRead=secs=>!secs?'no reading logged':secs<60?`${secs} sec`:`${Math.round(secs/60)} min`;
 const isTest=sec=>sec==='test'||sec==='test3'||sec==='test4'||!!REVIEW_NAMES[sec];
-const unitOf=sec=>isCheck(sec)?sec[3]:sec==='test'?'2':sec==='test3'?'3':sec==='test4'?'4':REVIEW_NAMES[sec]?'3':sec[0];
+const unitOf=sec=>isCheck(sec)?sec[3]:sec==='test'?'2':sec==='test3'?'3':sec==='test4'?'4':REVIEW_NAMES[sec]?((sec.match(/\d/)||['3'])[0]):sec[0];
 const secObj=sec=>SECTIONS.find(s=>s.id===sec);
 const secName=sec=>isCheck(sec)?`${sec.slice(3)} ${secObj(sec.slice(3)).title}: concept check`:REVIEW_NAMES[sec]?REVIEW_NAMES[sec]:isTest(sec)?`${UNITS[unitOf(sec)].name} practice test`:`${sec} ${secObj(sec).title}`;
 const title=secName;
@@ -1915,7 +2003,7 @@ function home(){
     :gateFor(U.test)?`<div class="test"><div><h2>Practice test</h2><p>Locked until you pass the concept check for every lesson (${Object.keys(CHECKS).filter(checkPassed).length} of ${Object.keys(CHECKS).length} passed).</p></div><button class="btn" data-go="${U.test}">What is left</button></div>`
     :`<div class="test"><div><h2>Practice test</h2><p>${secs.length*2} questions, 2 from each lesson. ${bt!=null?`Best so far: ${bt}%.`:''}</p></div><button class="btn" data-go="${U.test}">Start test</button></div>`})()}
   </div>
-  ${U.reviews?`<h2 class="sub">Unit review practice</h2><p class="tip" style="margin:-4px 0 10px">R1 and R2 follow the teacher's ${U.name} review sheet. ± drills the sign rules. New numbers every time.</p>
+  ${U.reviews?`<h2 class="sub">Unit review practice</h2><p class="tip" style="margin:-4px 0 10px">${U.reviews.length>1?`R1 and R2 follow the teacher's ${U.name} review sheet. ± drills the sign rules.`:`Follows the teacher's ${U.name} test review sheet, question by question.`} New numbers every time.</p>
   <div class="list" style="margin-bottom:20px">${U.reviews.map((r,i)=>{const n=finishedFor(r,FILTER==='all'?null:FILTER).length;return `<button class="row" data-go="${r}"><span class="num">${REVIEW_TAG[r]}</span><span><span class="t">${REVIEW_NAMES[r]}</span><span class="d">${REVIEW_DESC[r]}${n?` · ${n} done`:''}</span></span>${chip(best(r))}</button>`}).join('')}</div>
   <h2 class="sub">Lessons</h2>`:''}
   <div class="list">${secs.map(s=>{const n=finishedFor(s.id,FILTER==='all'?null:FILTER).length;return `<button class="row" data-go="${s.id}"><span class="num">${s.id}</span><span><span class="t">${s.title}</span><span class="d">${s.desc}${n?` · ${n} set${n>1?'s':''} done`:''}${CHECKS[s.id]?(checkPassed(s.id)?' · concept check passed':' · read, then pass the concept check'):''}</span></span>${gateFor(s.id)?'<span class="chip half">Check first</span>':chip(best(s.id))}</button>`}).join('')}</div>
