@@ -83,6 +83,7 @@ button:focus-visible,input:focus-visible,.choice:focus-visible{outline:3px solid
 .g-lbl{fill:var(--muted);font-size:10px;font-family:var(--f-body)}
 .g-curve{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round}
 .g-dot{fill:var(--accent)}
+.g-asym{stroke:var(--muted);stroke-width:1.6;stroke-dasharray:6 5}
 .g-open{fill:var(--surface);stroke:var(--accent);stroke-width:2.2}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -266,7 +267,7 @@ const evalStr=(a,b,c,x)=>`${neg(a)}·${par(x)}² + ${par(b)}·${par(x)} + ${par(
 const pw=(name,rows)=>`<div class="eq"><div class="pw">${M(name+' =')}<span class="pw-b">${rows.map(([e,c])=>`${M(e)}<span class="pw-c">if ${M(c)}</span>`).join('')}</span></div></div>`;
 
 let gid=0;
-function graph({curves=[],dots=[]}){
+function graph({curves=[],dots=[],asym=null}){
   const R=8,S=18,P=16,W=2*R*S,T=W+2*P,id='clip'+(++gid);
   const X=x=>P+(x+R)*S, Y=y=>P+(R-y)*S;
   let g='';
@@ -275,11 +276,12 @@ function graph({curves=[],dots=[]}){
   for(let i=-R+2;i<=R-2;i+=2){if(!i)continue;g+=`<text class="g-lbl" x="${X(i)}" y="${Y(0)+13}" text-anchor="middle">${neg(i)}</text><text class="g-lbl" x="${X(0)-5}" y="${Y(i)+3.5}" text-anchor="end">${neg(i)}</text>`}
   let paths='';
   for(const c of curves){let d='',pen=false;const n=240;for(let j=0;j<=n;j++){const x=c.x0+(c.x1-c.x0)*j/n,y=c.f(x);if(Math.abs(y)>R+3){pen=false;continue}d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true}paths+=`<path class="g-curve" d="${d}"/>`}
+  let as='';if(asym){(asym.v||[]).forEach(v=>{as+=`<line class="g-asym" x1="${X(v)}" y1="${Y(R)}" x2="${X(v)}" y2="${Y(-R)}"/>`});(asym.h||[]).forEach(h=>{as+=`<line class="g-asym" x1="${X(-R)}" y1="${Y(h)}" x2="${X(R)}" y2="${Y(h)}"/>`})}
   const dd=dots.map(p=>`<circle class="${p.open?'g-open':'g-dot'}" cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5"/>`).join('');
-  return `<svg class="graph" viewBox="0 0 ${T} ${T}" role="img" aria-label="Coordinate graph from −8 to 8 on both axes"><defs><clipPath id="${id}"><rect x="${P}" y="${P}" width="${W}" height="${W}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${paths}</g>${dd}</svg>`;
+  return `<svg class="graph" viewBox="0 0 ${T} ${T}" role="img" aria-label="Coordinate graph from −8 to 8 on both axes"><defs><clipPath id="${id}"><rect x="${P}" y="${P}" width="${W}" height="${W}"/></clipPath></defs>${g}${as}<g clip-path="url(#${id})">${paths}</g>${dd}</svg>`;
 }
 
-const UNITS={'2':{name:'Unit 2',title:'Linear and Quadratic Functions',test:'test'},'3':{name:'Unit 3',title:'Polynomials and Complex Numbers',test:'test3',reviews:['rev3a','rev3b','sign3']},'4':{name:'Unit 4',title:'Polynomial Functions',test:'test4',reviews:['rev4']}};
+const UNITS={'2':{name:'Unit 2',title:'Linear and Quadratic Functions',test:'test'},'3':{name:'Unit 3',title:'Polynomials and Complex Numbers',test:'test3',reviews:['rev3a','rev3b','sign3']},'4':{name:'Unit 4',title:'Polynomial Functions',test:'test4',reviews:['rev4']},'5':{name:'Unit 5',title:'Rational Expressions and Functions',test:'test5'}};
 const SECTIONS=[
  {unit:'2',id:'2.1',title:'Linear Equations',desc:'Slope, slope-intercept and standard form, intercepts, parallel and perpendicular lines'},
  {unit:'2',id:'2.2',title:'Vertex Form of a Quadratic',desc:'Vertex, max or min, transformations, finding a, reading graphs'},
@@ -305,6 +307,11 @@ const SECTIONS=[
  {unit:'4',id:'4.5',title:'Synthetic Division',desc:'The box number, quotient and remainder, checking for zeros'},
  {unit:'4',id:'4.6',title:'Factored Form of Polynomials',desc:'Zeros, multiplicity, graph behavior, finding a'},
  {unit:'4',id:'4.7',title:'The Fundamental Theorem of Algebra',desc:'Counting solutions, factoring completely, imaginary zeros'},
+ {unit:'5',id:'5.1',title:'Combining Rational Expressions',desc:'Simplifying, multiplying and dividing fractions with polynomials, excluded values'},
+ {unit:'5',id:'5.2',title:'Solving Rational Equations',desc:'Cross multiplying, clearing with the LCD, extraneous solutions'},
+ {unit:'5',id:'5.A',title:'Rational Expression Applications',desc:'Extra practice: area, perimeter and volume with rational expressions'},
+ {unit:'5',id:'5.B',title:'Graphing Reciprocal Functions',desc:'Extra practice: a/(x − h) + k, transformations, asymptotes, domain and range'},
+ {unit:'5',id:'5.C',title:'Graphing Rational Functions',desc:'Extra practice: holes, vertical and horizontal asymptotes, x-intercepts, domain'},
 ];
 
 const GEN={
@@ -566,6 +573,13 @@ function monoSig(n){
 function termsN(n,out=[]){if(n[0]==='+'||n[0]==='-'){termsN(n[1],out);termsN(n[2],out)}else if(n[0]==='neg'&&n[1][0]!=='+'&&n[1][0]!=='-')termsN(n[1],out);else out.push(n);return out}
 // one pair of brackets around the whole answer, like (3x^2+2x-1), is harmless: drop it
 function stripOuter(s){s=String(s).trim();for(;;){if(!/^[(\[{]/.test(s))return s;let d=0,end=-1;for(let i=0;i<s.length;i++){const c=s[i];if('([{'.includes(c))d++;else if(')]}'.includes(c)){d--;if(d===0){end=i;break}}}if(end!==s.length-1)return s;s=s.slice(1,-1).trim()}}
+// rational answers: one fraction, fully cancelled (total degree of top and bottom no bigger than the reduced answer)
+function degEst(n){const env1={},env2={};varsN(n).forEach(v=>{env1[v]=1000.37;env2[v]=10000.37});const a=evN(n,env1),b=evN(n,env2);if(!Number.isFinite(a)||!Number.isFinite(b)||!a||!b)return 0;return Math.max(0,Math.round(Math.log10(Math.abs(b/a))))}
+function hasDiv(n){if(n[0]==='/'&&!constN(n[2]))return true;return n[0]!=='n'&&n[0]!=='v'&&n.slice(1).some(hasDiv)}
+function lowestWhy(g,deg){const parts=[];const walk=n=>{if(n[0]==='*'||n[0]==='/'){walk(n[1]);walk(n[2])}else if(n[0]==='neg')walk(n[1]);else parts.push(n)};walk(g);
+  if(parts.some(hasDiv))return 'That has the right value, but write it as ONE fraction: combine everything over a common denominator.';
+  const tot=parts.reduce((t,p)=>t+(constN(p)?0:degEst(p)),0);
+  if(deg!=null&&tot>deg)return 'That has the right value, but it is not fully simplified. Factor the top and the bottom and cancel the common factors.';return null}
 function checkExpr(input,f){
   input=stripOuter(input);
   let g;try{g=parseExpr(input)}catch(e){return {bad:true}}
@@ -578,6 +592,7 @@ function checkExpr(input,f){
     if(sigs.some(s=>!s))return {ok:false,why:'That has the right value, but multiply everything out so there are no parentheses left.'};
     const keys=sigs.map(s=>Object.keys(s).filter(k=>s[k]).sort().map(k=>k+s[k]).join(''));
     if(new Set(keys).size!==keys.length)return {ok:false,why:'That has the right value, but combine the like terms.'};}
+  if(f.mode==='lowest'){const r=lowestWhy(g,f.deg);if(r)return {ok:false,why:r}}
   if(f.mode==='factored'){const c=factorsN(g).filter(x=>!constN(x)).length;
     if(c<f.factors)return {ok:false,why:c<=1?'That is equal, but it is not factored. Write it as a product, like (x + 2)(x − 3).':'That is equal, but it is not fully factored yet. One of the factors can be broken down further.'}}
   return {ok:true};
@@ -1227,6 +1242,251 @@ return g;
 })();
 Object.assign(GEN,GEN4);
 
+/* ---- Unit 5: Rational Expressions and Functions (5.1, 5.2 from the class notes; 5.A to 5.C from the extra practice sheets) ---- */
+const GEN5=(()=>{
+const L=r=>[-r,1];                       // (x − r)
+const isX=A=>A.length===2&&A[0]===0&&A[1]===1;
+const fd1=A=>isX(A)?'x':`(${pd(A)})`;
+const fa1=A=>isX(A)?'x':`(${pa(A)})`;
+const grp=fs=>{const m=new Map();fs.forEach(A=>{const k=A.join(',');m.set(k,{A,e:(m.get(k)?m.get(k).e:0)+1})});return [...m.values()]};
+const fd=fs=>grp(fs).map(({A,e})=>fd1(A)+(e>1?sup(e):'')).join('');
+const fa=fs=>grp(fs).map(({A,e})=>fa1(A)+(e>1?'^'+e:'')).join('*');
+const prodD=(c,fs)=>fs.length?(c===1?'':c===-1?'−':neg(c))+fd(fs):neg(c);
+const prodA=(c,fs)=>fs.length?(c===1?'':c===-1?'-':c+'*')+fa(fs):String(c);
+const expand=(c,fs)=>fs.reduce((P,A)=>pmul(P,A),[c]);
+const dsum=fs=>fs.reduce((s,A)=>s+A.length-1,0);
+const red=(cn,cd)=>{const g=gcd(cn,cd);cn/=g;cd/=g;if(cd<0){cn=-cn;cd=-cd}return [cn,cd]};
+// display of a factored fraction as a stacked fraction
+const FF=(cn,fn,cd,fdn)=>{[cn,cd]=red(cn,cd);return (cd===1&&!fdn.length)?M(prodD(cn,fn)):FR(prodD(cn,fn),prodD(cd,fdn))};
+const FX=(N,D)=>FR(pd(N),pd(D));          // expanded polynomials, stacked
+// a reduced rational answer (typed): cn·Π fn / (cd·Π fdn)
+const RA=(label,cn,fn,cd,fdn)=>{[cn,cd]=red(cn,cd);const deg=dsum(fn)+dsum(fdn),topA=prodA(cn,fn),topD=prodD(cn,fn);
+  if(cd===1&&!fdn.length)return {kind:'expr',label,ans:topA,disp:topD,mode:'lowest',deg};
+  const botD=prodD(cd,fdn),wrap=(cd!==1&&fdn.length)||grp(fdn).length>1;
+  return {kind:'expr',label,ans:`(${topA})/(${prodA(cd,fdn)})`,disp:`${topD} / ${wrap?'['+botD+']':botD}`,mode:'lowest',deg}};
+const roots=(n,lo=-7,hi=7,ban=[])=>{const s=[];while(s.length<n){const v=nz(lo,hi);if(!s.includes(v)&&!ban.includes(v))s.push(v)}return s};
+const sgnTerm=(c,body)=>`${c<0?'−':'+'} ${body}`;
+const EQH=(...parts)=>`<div class="eq">${parts.join(' ')}</div>`;
+const SP='<span style="display:inline-block;width:28px"></span>';
+const g={};
+
+/* ---------------- 5.1 Combining Rational Expressions ---------------- */
+g['5.1']=[
+ ()=>{const [a,b,c]=roots(3),k=pick([1,1,1,2,3,-1,-2]),N=expand(k,[L(a),L(b)]),D=expand(1,[L(a),L(c)]);
+  return {prompt:`Simplify. Type your answer as one fraction, like (x+3)/(x-2).`,eqHTML:EQH(FX(N,D)),fields:[RA('simplified',k,[L(b)],1,[L(c)])],
+  hint:`Factor the top and the bottom completely. Then cancel any factor that shows up on both.`,
+  steps:[`Factor the top and the bottom: ${FF(k,[L(a),L(b)],1,[L(a),L(c)])}`,`Cancel the common factor ${M(fd([L(a)]))}: ${FF(k,[L(b)],1,[L(c)])}`]}},
+ ()=>{const [a,b,c]=roots(3,-6,6),p=pick([2,3,4,5,6,10]);let q;do q=pick([2,3,4,6,8,9,12]);while(q===p);
+  const N=expand(p,[[0,1],L(a),L(b)]),D=expand(q,[[0,1],L(a),L(c)]),[pn,qn]=red(p,q);
+  return {prompt:`Simplify. Type your answer as one fraction.`,eqHTML:EQH(FX(N,D)),fields:[RA('simplified',p,[L(b)],q,[L(c)])],
+  hint:`First take out the greatest common factor from the top and from the bottom (a number and an ${M('x')}). Then factor what is left and cancel.`,
+  steps:[`Take out the GCF: top ${M(`${p}x(${pd(expand(1,[L(a),L(b)]))})`)}, bottom ${M(`${q}x(${pd(expand(1,[L(a),L(c)]))})`)}`,
+    `Factor the trinomials: ${FR(`${p}x${fd([L(a),L(b)])}`,`${q}x${fd([L(a),L(c)])}`)}`,
+    `Cancel ${M('x')} and ${M(fd([L(a)]))}, and reduce ${M(`${p}/${q}`)} to ${M(frac(p,q))}: ${FF(pn,[L(b)],qn,[L(c)])}`]}},
+ ()=>{const a=ri(2,9);if(Math.random()<.5){const N=[-a*a,0,1];
+    return {prompt:`Simplify. Watch the order of the terms in the bottom.`,eqHTML:EQH(FR(pd(N),`${a} − x`)),fields:[RA('simplified',-1,[L(-a)],1,[])],
+    hint:`${M(`${a} − x`)} is the opposite of ${M(`x − ${a}`)}: ${M(`${a} − x = −(x − ${a})`)}. Factor the top as a difference of squares.`,
+    steps:[`Top: ${M(`x² − ${a*a} = (x − ${a})(x + ${a})`)}. Bottom: ${M(`${a} − x = −(x − ${a})`)}`,`Cancel ${M(`(x − ${a})`)}, and the minus sign stays: ${M(`−(x + ${a})`)}, which is ${M(`−x − ${a}`)}`]}}
+  let b;do b=nz(-7,7);while(b===a);const D=expand(1,[L(a),L(b)]);
+  return {prompt:`Simplify. Watch the order of the terms in the top.`,eqHTML:EQH(FR(`${a} − x`,pd(D))),fields:[RA('simplified',-1,[],1,[L(b)])],
+  hint:`${M(`${a} − x = −(x − ${a})`)}. Factor the bottom, then cancel.`,
+  steps:[`Top: ${M(`${a} − x = −(x − ${a})`)}. Bottom: ${M(fd([L(a),L(b)]))}`,`Cancel ${M(`(x − ${a})`)}: ${FR('−1',pd(L(b)))}`]}},
+ ()=>{const [p,q,r,s,t,u]=roots(6,-6,6),k=pick([1,1,2,3]),lin=Math.random()<.4;
+  const n1=[L(p),L(q)],d1=[L(r),L(s)],n2=lin?[L(r)]:[L(r),L(t)],d2=lin?[L(p)]:[L(p),L(u)];
+  const an=lin?[L(q)]:[L(q),L(t)],ad=lin?[L(s)]:[L(s),L(u)];
+  return {prompt:`Multiply and simplify. Type your answer as one fraction.`,eqHTML:EQH(FX(expand(1,n1),expand(1,d1)),M('·'),FX(expand(k,n2),expand(1,d2))),fields:[RA('product',k,an,1,ad)],
+  hint:`Do not multiply out. Factor every top and bottom first, then cancel factors that appear on any top and any bottom.`,
+  steps:[`Factor everything: ${FF(1,n1,1,d1)} ${M('·')} ${FF(k,n2,1,d2)}`,`Cancel ${M(fd([L(p)]))} and ${M(fd([L(r)]))}.`,`What is left: ${FF(k,an,1,ad)}`]}},
+ ()=>{const [p,q,r,s,t,u]=roots(6,-6,6),k=pick([1,1,2,3]),lin=Math.random()<.4;
+  const n1=[L(p),L(q)],d1=[L(r),L(s)],n2=lin?[L(r)]:[L(r),L(t)],d2=lin?[L(p)]:[L(p),L(u)];
+  const an=lin?[L(q)]:[L(q),L(t)],ad=lin?[L(s)]:[L(s),L(u)];
+  return {prompt:`Divide and simplify. Type your answer as one fraction.`,eqHTML:EQH(FX(expand(1,n1),expand(1,d1)),M('÷'),FX(expand(1,d2),expand(k,n2))),fields:[RA('quotient',k,an,1,ad)],
+  hint:`Dividing is multiplying by the reciprocal: keep the first fraction, change ÷ to ·, flip the second fraction. Then factor and cancel.`,
+  steps:[`Flip the second fraction and multiply: ${FX(expand(1,n1),expand(1,d1))} ${M('·')} ${FX(expand(k,n2),expand(1,d2))}`,`Factor everything: ${FF(1,n1,1,d1)} ${M('·')} ${FF(k,n2,1,d2)}`,`Cancel ${M(fd([L(p)]))} and ${M(fd([L(r)]))}: ${FF(k,an,1,ad)}`]}},
+ ()=>{const p=nz(-6,6),m=ri(2,4),n=ri(1,m),a=pick([2,3,4,5,6,9,10]),b=pick([2,3,4,5,6,8,10,12]),k=pick([2,3,4,5]),j=pick([2,3,4,6,7]);
+  const X=Array(m-n).fill([0,1]),[cn,cd]=red(a*j,k*b);
+  const ax=s=>s===1?'x':'x'+sup(s);
+  return {prompt:`Multiply and simplify. Type your answer as one fraction (or a single term if nothing is left on the bottom).`,eqHTML:EQH(FR(`${a}${ax(m)}`,pd([-k*p,k])),M('·'),FR(pd([-j*p,j]),`${b}${ax(n)}`)),fields:[RA('product',a*j,X,k*b,[])],
+  hint:`Factor the number out of each binomial: ${M(`${pd([-k*p,k])} = ${k}${sh(p)}`)}. Then cancel the binomials, cancel ${M('x')}'s by subtracting exponents, and reduce the numbers.`,
+  steps:[`Factor: ${FR(`${a}${ax(m)}`,`${k}${sh(p)}`)} ${M('·')} ${FR(`${j}${sh(p)}`,`${b}${ax(n)}`)}`,`Cancel ${M(sh(p))}. ${M(`${ax(m)} ÷ ${ax(n)} = ${m-n?ax(m-n):'1'}`)}. Numbers: ${M(`${a}·${j} ÷ (${k}·${b}) = ${frac(a*j,k*b)}`)}`,`Answer: ${FF(cn,X,cd,[])}`]}},
+ ()=>{const [p,q,z]=roots(3),c=pick([1,2,3]),N=expand(c,[L(z)]),D=expand(1,[L(p),L(q)]),[lo,hi]=[p,q].sort((x,y)=>x-y);
+  return {prompt:`Which values of ${M('x')} are not allowed (excluded) for this expression? Give the smaller one first.`,eqHTML:EQH(FX(N,D)),fields:[F('smaller x',lo),F('larger x',hi)],
+  hint:`A fraction is undefined when its bottom is 0. Factor the bottom and set each factor equal to 0.`,
+  steps:[`Bottom: ${M(`${pd(D)} = ${fd([L(p),L(q)])}`)}`,`Each factor is 0 at ${M(`x = ${neg(lo)}`)} and ${M(`x = ${neg(hi)}`)}. Those values are excluded.`]}},
+ ()=>{const a=ri(1,9);let b;do b=ri(1,9);while(b===a);
+  const opts=['It is already simplified',M(frac(a,b)),M(`x + ${frac(a,b)}`),M('1')];
+  return {type:'mc',prompt:`Simplify ${FR(`x + ${a}`,`x + ${b}`)}`,...mc(opts[0],opts.slice(1)),
+  hint:`You can only cancel factors (things multiplied), never terms (things added).`,
+  steps:[`${M(`x + ${a}`)} and ${M(`x + ${b}`)} are sums, and they share no common factor.`,`Crossing out the ${M('x')}'s is not allowed, so the expression is already simplified.`]}},
+];
+
+/* ---------------- 5.2 Solving Rational Equations ---------------- */
+// x/(x−p) ± k/(x+q) = N/((x−p)(x+q)) whose cleared form has roots s1, s2
+const lcdEq=(s1,s2,p,q)=>{const k=s1+s2+q,N=k*p-s1*s2;if(!k||!N||p===-q)return null;
+  const D=expand(1,[L(p),[q,1]]);
+  const html=EQH(FR('x',pd(L(p))),k>0?'−':'+',FR(String(Math.abs(k)),pd([q,1])),M('='),FR(neg(N),pd(D)));
+  const steps=[`Factor the right-hand bottom: ${M(`${pd(D)} = ${fd([L(p),[q,1]])}`)}. The LCD is ${M(fd([L(p),[q,1]]))}.`,
+    `Multiply every term by the LCD and cancel: ${M(`x${fd([[q,1]])} ${k>0?'−':'+'} ${Math.abs(k)}${fd([L(p)])} = ${neg(N)}`)}`,
+    `Expand and move everything to one side: ${M(`${pd(expand(1,[L(s1),L(s2)]))} = 0`)}, so ${M(`${fd([L(s1),L(s2)])} = 0`)}`,
+    `Possible answers: ${M(`x = ${neg(s1)}`)} and ${M(`x = ${neg(s2)}`)}. Excluded values (bottoms equal 0): ${M(`x = ${neg(p)}`)} and ${M(`x = ${neg(-q)}`)}.`];
+  return {html,steps,D,k,N}};
+g['5.2']=[
+ ()=>{let x0,b,d,a,c;for(;;){x0=nz(-8,8);[b,d]=roots(2,-7,7,[x0]);const u=x0-d,v=x0-b,gg=gcd(u,v),t=pick([1,-1,2]);a=v/gg*t;c=u/gg*t;if(Math.abs(a)<=12&&Math.abs(c)<=12&&a!==c)break}
+  return {prompt:`Solve. Check that your answer does not make a bottom equal 0.`,eqHTML:EQH(FR(neg(a),pd(L(b))),M('='),FR(neg(c),pd(L(d)))),fields:[F('x',x0)],
+  hint:`One fraction on each side: cross multiply. Then solve the linear equation.`,
+  steps:[`Cross multiply: ${M(`${par(a)}${sh(d)} = ${par(c)}${sh(b)}`)}`,`Expand: ${M(`${lin(a,-a*d)} = ${lin(c,-c*b)}`)}`,`Solve: ${M(`${neg(a-c)}x = ${neg(a*d-c*b)}`)}, so ${M(`x = ${neg(x0)}`)}`,`Check: ${M(`x = ${neg(x0)}`)} is not ${M(neg(b))} or ${M(neg(d))}, so it works.`]}},
+ ()=>{let r1,r2,k,m;for(;;){[r1,r2]=roots(2,-8,8);const P=r1*r2,ds=[1,2,3,4,5,6].filter(v=>P%v===0);k=pick(ds);m=-P/k;if(Math.abs(m)<=40&&r1+r2!==0)break}
+  const n=r1+r2,[lo,hi]=[r1,r2].sort((x,y)=>x-y);
+  return {prompt:`Solve. There are two solutions: give the smaller one first.`,eqHTML:EQH(FR('x',neg(k)),M('='),FR(neg(m),pd(L(n)))),fields:[F('smaller x',lo),F('larger x',hi)],
+  hint:`Cross multiply. You get an ${M('x²')} equation: move everything to one side and factor.`,
+  steps:[`Cross multiply: ${M(`x${sh(n)} = ${par(k)}·${par(m)}`)}`,`${M(`${pd([0,-n,1])} = ${neg(k*m)}`)}, so ${M(`${pd([-k*m,-n,1])} = 0`)}`,`Factor: ${M(fd([L(r1),L(r2)]))} ${M('= 0')}, so ${M(`x = ${neg(lo)}`)} or ${M(`x = ${neg(hi)}`)}`,`Neither makes ${M(pd(L(n)))} equal 0, so both work.`]}},
+ ()=>{let e;for(;;){const p=nz(-6,6),q=nz(-6,6),s1=nz(-8,8);if(s1===p||s1===-q)continue;e=lcdEq(s1,p,p,q);if(e){e.s1=s1;e.p=p;break}}
+  return {prompt:`Solve. One of the answers you get is extraneous (it makes a bottom 0). Give the real solution and the extraneous one.`,eqHTML:e.html,fields:[F('solution x',e.s1),F('extraneous x',e.p)],
+  hint:`Factor the bottom on the right to find the LCD. Multiply every term by it, solve the quadratic, then cross out any answer that makes an original bottom 0.`,
+  steps:e.steps.concat([`${M(`x = ${neg(e.p)}`)} makes ${M(pd(L(e.p)))} equal 0, so it is extraneous. The only solution is ${M(`x = ${neg(e.s1)}`)}.`])}},
+ ()=>{let e,s1,s2,p,q;for(;;){p=nz(-6,6);q=nz(-6,6);[s1,s2]=roots(2,-8,8,[p,-q]);e=lcdEq(s1,s2,p,q);if(e)break}
+  const [lo,hi]=[s1,s2].sort((x,y)=>x-y);
+  return {prompt:`Solve. Give both solutions, smaller first. (Check each one against the bottoms.)`,eqHTML:e.html,fields:[F('smaller x',lo),F('larger x',hi)],
+  hint:`Find the LCD by factoring the bottom on the right. Multiply every term by it, then solve the quadratic.`,
+  steps:e.steps.concat([`Neither answer is excluded, so both are solutions.`])}},
+ ()=>{const p=nz(-8,8);let c;do c=nz(-5,5);while(c===-1);
+  return {type:'mc',prompt:`Solve.`,eqHTML:EQH(FR('x',pd(L(p))),c<0?'−':'+',M(String(Math.abs(c))),M('='),FR(neg(p),pd(L(p)))),
+  ...mc('No solution',[M(`x = ${neg(p)}`),M(`x = ${neg(-p)}`),M(`x = ${neg(p+c)}`)]),
+  hint:`Multiply every term by ${M(pd(L(p)))}, solve, and then check the answer against the bottom.`,
+  steps:[`Multiply by ${M(pd(L(p)))}: ${M(`x ${c<0?'−':'+'} ${Math.abs(c)}${sh(p)} = ${neg(p)}`)}`,`${M(`${neg(1+c)}x = ${neg(p*(1+c))}`)}, so ${M(`x = ${neg(p)}`)}`,`But ${M(`x = ${neg(p)}`)} makes the bottom 0: it is extraneous. There is no solution.`]}},
+ ()=>{let x0,m,cc,b,a;for(;;){x0=nz(-9,9);m=pick([2,3,4,5]);cc=nz(-4,4);b=nz(-6,6);a=cc*m*x0-b*m;if(a&&Math.abs(a)<=40)break}
+  return {prompt:`Solve.`,eqHTML:EQH(FR(neg(a),`${m}x`),b<0?'−':'+',FR(String(Math.abs(b)),'x'),M('='),M(neg(cc))),fields:[F('x',x0)],
+  hint:`Multiply every term by the LCD ${M(`${m}x`)} so all the fractions disappear.`,
+  steps:[`Multiply each term by ${M(`${m}x`)}: ${M(`${neg(a)} ${b<0?'−':'+'} ${Math.abs(b*m)} = ${neg(cc*m)}x`)}`,`${M(`${neg(a+b*m)} = ${neg(cc*m)}x`)}, so ${M(`x = ${neg(x0)}`)}`,`${M(`x = ${neg(x0)}`)} is not 0, so it works.`]}},
+ ()=>{const p=nz(-6,6),q=nz(-6,6);if(p===-q)return g['5.2'][6]();const D=expand(1,[L(p),[q,1]]),[lo,hi]=[p,-q].sort((x,y)=>x-y),a=nz(-5,5),b=nz(-5,5);
+  return {prompt:`Before you solve: which two values of ${M('x')} can never be solutions? Smaller first.`,eqHTML:EQH(FR(neg(a),pd(L(p))),M('+'),FR('x',pd([q,1])),M('='),FR(neg(b),pd(D))),fields:[F('smaller x',lo),F('larger x',hi)],
+  hint:`An answer is not allowed if it makes any bottom equal 0. Factor the bottoms and set each factor to 0.`,
+  steps:[`Bottoms: ${M(pd(L(p)))}, ${M(pd([q,1]))}, and ${M(`${pd(D)} = ${fd([L(p),[q,1]])}`)}`,`They are 0 at ${M(`x = ${neg(p)}`)} and ${M(`x = ${neg(-q)}`)}. If either one comes out of the algebra, cross it out as extraneous.`]}},
+ ()=>{const b=nz(-7,7),cc=nz(-4,4),t=nz(-5,5),a=cc*t,e=nz(-5,5);
+  return {prompt:`Solve.`,eqHTML:EQH(FR(neg(a),pd(L(b))),e<0?'−':'+',M(String(Math.abs(e))),M('='),M(neg(cc+e))),fields:[F('x',b+t)],
+  hint:`Get the fraction alone first, then multiply both sides by its bottom.`,
+  steps:[`Subtract ${M(neg(e))} from both sides: ${FR(neg(a),pd(L(b)))} ${M(`= ${neg(cc)}`)}`,`Multiply by ${M(pd(L(b)))}: ${M(`${neg(a)} = ${neg(cc)}${sh(b)}`)}`,`${M(`x ${b>0?'−':'+'} ${Math.abs(b)} = ${neg(t)}`)}, so ${M(`x = ${neg(b+t)}`)}`]}},
+];
+
+/* ---------------- 5.A Rational Expression Applications ---------------- */
+const pair=()=>{const [p,q,r,s,t]=roots(5,-6,6);return {p,q,r,s,t}};
+g['5.A']=[
+ ()=>{const {p,q,r,s}=pair(),k=pick([1,2,3,5]);const Ln=[L(p),L(q)],Ld=[L(r)],Wn=[L(r)],Wd=[L(p),L(s)];
+  return {prompt:`A rectangle has the length and width below. Find a simplified expression for its area.`,eqHTML:EQH(M('length ='),FX(expand(1,Ln),expand(1,Ld)),SP+M('width ='),FX(expand(k,Wn),expand(1,Wd))),fields:[RA('area',k,[L(q)],1,[L(s)])],
+  hint:`Area of a rectangle = length × width. Factor everything, then cancel.`,
+  steps:[`Area ${M('=')} ${FF(1,Ln,1,Ld)} ${M('·')} ${FF(k,Wn,1,Wd)}`,`Cancel ${M(fd([L(p)]))} and ${M(fd([L(r)]))}: ${FF(k,[L(q)],1,[L(s)])}`]}},
+ ()=>{const {p,q,r,s}=pair(),k=pick([1,2,3,4]);
+  const An=[L(q),L(r)],Wn=[L(r)],Wd=[L(p)];
+  const area=[expand(k,An),expand(1,[L(s),L(p)])],width=[expand(1,Wn),expand(1,Wd)];
+  return {prompt:`The area of a rectangle and its width are given. Find a simplified expression for its length.`,eqHTML:EQH(M('area ='),FX(area[0],area[1]),SP+M('width ='),FX(width[0],width[1])),fields:[RA('length',k,[L(q)],1,[L(s)])],
+  hint:`Length = area ÷ width. Dividing means multiplying by the reciprocal of the width.`,
+  steps:[`Length ${M('=')} ${FX(area[0],area[1])} ${M('÷')} ${FX(width[0],width[1])} ${M('=')} ${FF(k,An,1,[L(s),L(p)])} ${M('·')} ${FF(1,Wd,1,Wn)}`,`Cancel ${M(fd([L(r)]))} and ${M(fd([L(p)]))}: ${FF(k,[L(q)],1,[L(s)])}`]}},
+ ()=>{const {p,r,s,t}=pair(),c=pick([1,2,3,4,5]);const Bn=[L(p)],Bd=[L(r)],Hn=[L(r),L(s)],Hd=[L(p),L(t)];
+  return {prompt:`A triangle has the base and height below. Find a simplified expression for its area.`,eqHTML:EQH(M('base ='),FX(expand(2*c,Bn),expand(1,Bd)),SP+M('height ='),FX(expand(1,Hn),expand(1,Hd))),fields:[RA('area',c,[L(s)],1,[L(t)])],
+  hint:`Area of a triangle = ½ × base × height. Factor, cancel, and let the ½ cancel with the 2 in the base.`,
+  steps:[`Area ${M('=')} ${M('½ ·')} ${FF(2*c,Bn,1,Bd)} ${M('·')} ${FF(1,Hn,1,Hd)}`,`${M(`½ · ${2*c} = ${c}`)}. Cancel ${M(fd([L(p)]))} and ${M(fd([L(r)]))}: ${FF(c,[L(s)],1,[L(t)])}`]}},
+ ()=>{let a,b,d,cN,e;for(;;){[a,b,d]=roots(3,-8,8);cN=-(d-a)*(b-a);if(cN<=0||cN>40)continue;const num=padd([cN],pmul([d,1],[b,1]));const sy=window.G4H.synth(num,-a);if(sy.r!==0)continue;e=sy.q[0];if(e===b)continue;break}
+  const D1=expand(1,[[a,1],[b,1]]);
+  return {prompt:`A rectangle has the two side lengths below. Find a simplified expression for its perimeter.`,eqHTML:EQH(M('length ='),FX([d,1],[a,1]),SP+M('width ='),FR(neg(cN),pd(D1))),fields:[RA('perimeter',2,[[e,1]],1,[[b,1]])],
+  hint:`Perimeter = 2(length + width). To add, get a common denominator: factor ${M(pd(D1))} first.`,
+  steps:[`${M(`${pd(D1)} = ${fd([[a,1],[b,1]])}`)}, so the LCD is ${M(fd([[a,1],[b,1]]))}.`,`Length + width ${M('=')} ${FR(`${fd([[d,1],[b,1]])} ${cN<0?'−':'+'} ${Math.abs(cN)}`,fd([[a,1],[b,1]]))} ${M('=')} ${FR(pd(padd([cN],pmul([d,1],[b,1]))),fd([[a,1],[b,1]]))}`,
+    `Factor the top: ${FF(1,[[a,1],[e,1]],1,[[a,1],[b,1]])}, cancel ${M(fd([[a,1]]))}: ${FF(1,[[e,1]],1,[[b,1]])}`,`Perimeter ${M('=')} ${M('2 ·')} ${FF(1,[[e,1]],1,[[b,1]])} ${M('=')} ${FF(2,[[e,1]],1,[[b,1]])}`]}},
+ ()=>{const {p,q,r,s}=pair(),m=pick([1,2,3,4]),n=pick([2,3,5]);
+  const l=[[L(p)],[L(q)]],w=[[L(q),L(r)],[L(s),L(p)]],h=[expand(m,[L(s)]),[n]];
+  return {prompt:`A rectangular box (prism) has the length, width and height below. Find a simplified expression for its volume.`,eqHTML:EQH(M('length ='),FX(expand(1,l[0]),expand(1,l[1])),SP+M('width ='),FX(expand(1,w[0]),expand(1,w[1])),SP+M('height ='),FR(pd(h[0]),String(n))),fields:[RA('volume',m,[L(r)],n,[])],
+  hint:`Volume = length × width × height. Factor every part, then cancel.`,
+  steps:[`Volume ${M('=')} ${FF(1,l[0],1,l[1])} ${M('·')} ${FF(1,w[0],1,w[1])} ${M('·')} ${FF(m,[L(s)],n,[])}`,`Cancel ${M(fd([L(p)]))}, ${M(fd([L(q)]))} and ${M(fd([L(s)]))}: ${FF(m,[L(r)],n,[])}`]}},
+ ()=>{let p,q,u,n2,n3,N1;for(;;){[p,q,u]=roots(3,-6,6);n2=ri(1,6);n3=ri(1,6);N1=padd(padd(expand(1,[L(u),L(p)]),psc(L(q),-n2)),psc(L(p),-n3));if(N1.slice(0,2).some(v=>v!==0))break}
+  const D1=expand(1,[L(p),L(q)]);
+  return {prompt:`A triangle has the three sides below. Find a simplified expression for its perimeter.`,eqHTML:EQH(FX(N1,D1),M(','),FR(neg(n2),pd(L(p))),M(','),FR(neg(n3),pd(L(q)))),fields:[RA('perimeter',1,[L(u)],1,[L(q)])],
+  hint:`Perimeter = add all three sides. Factor ${M(pd(D1))}: that is the common denominator. Rewrite each fraction over it, add the tops, then factor and cancel.`,
+  steps:[`LCD: ${M(`${pd(D1)} = ${fd([L(p),L(q)])}`)}`,`Sum of the tops: ${M(`${pd(N1)} ${n2<0?'−':'+'} ${Math.abs(n2)}${sh(q)} ${n3<0?'−':'+'} ${Math.abs(n3)}${sh(p)} = ${pd(expand(1,[L(u),L(p)]))}`)}`,
+    `Factor and cancel: ${FF(1,[L(u),L(p)],1,[L(p),L(q)])} ${M('=')} ${FF(1,[L(u)],1,[L(q)])}`]}},
+];
+
+/* ---------------- 5.B Graphing Reciprocal Functions ---------------- */
+const recT=(a,h,k)=>`${a<0?'−':''}${Math.abs(a)}/${h===0?'x':sh(h)}${kterm(k)}`;
+const recH=(a,h,k)=>EQH(M('f(x) ='),(a<0?M('−'):'')+FR(String(Math.abs(a)),h===0?'x':pd(L(h))),k?M(kterm(k).trim()):'');
+const recG=(a,h,k)=>graph({curves:[{f:x=>a/(x-h)+k,x0:-8,x1:h-0.02},{f:x=>a/(x-h)+k,x0:h+0.02,x1:8}],dots:[{x:h+1,y:k+a},{x:h-1,y:k-a}],asym:{v:[h],h:[k]}});
+const moves=(a,h,k)=>{const P=[];if(Math.abs(a)!==1)P.push(`vertically stretched by a factor of ${Math.abs(a)}`);if(a<0)P.push('reflected across the x-axis');
+  const T=[];if(h)T.push(`${Math.abs(h)} unit${Math.abs(h)>1?'s':''} ${h>0?'right':'left'}`);if(k)T.push(`${Math.abs(k)} unit${Math.abs(k)>1?'s':''} ${k>0?'up':'down'}`);
+  let s=P.join(', ');if(T.length)s+=(s?', then ':'')+'translated '+T.join(' and ');return s.charAt(0).toUpperCase()+s.slice(1)};
+const rAHK=()=>{let a,h,k;do{a=pick([1,1,-1,2,-2,3,4,-3]);h=ri(-6,6);k=ri(-6,6)}while(!h&&!k);return [a,h,k]};
+g['5.B']=[
+ ()=>{const [a,h,k]=rAHK();
+  return {prompt:`The parent function ${FR('1','x')} is transformed: ${moves(a,h,k).toLowerCase()}. Write the new function as ${M('f(x) = a/(x − h) + k')}.`,fields:[F('a',a),F('h',h),F('k',k)],
+  hint:`${M('a')}: the stretch factor, negative if reflected. ${M('h')}: right is positive, left is negative. ${M('k')}: up is positive, down is negative.`,
+  steps:[`${M(`a = ${neg(a)}`)}, ${M(`h = ${neg(h)}`)}, ${M(`k = ${neg(k)}`)}`,`${M(`f(x) = ${recT(a,h,k)}`)}`]}},
+ ()=>{const [a,h,k]=rAHK();
+  return {prompt:`Find the vertical and horizontal asymptotes.`,eqHTML:recH(a,h,k),fields:[F('vertical asymptote (x = ?)',h),F('horizontal asymptote (y = ?)',k)],
+  hint:`The vertical asymptote is where the bottom is 0. The horizontal asymptote is the number added at the end (${M('k')}).`,
+  steps:[`Bottom ${M(h===0?'x':pd(L(h)))} is 0 at ${M(`x = ${neg(h)}`)}: vertical asymptote.`,`The graph levels off at ${M(`y = ${neg(k)}`)}: horizontal asymptote.`]}},
+ ()=>{const [a,h,k]=rAHK();const c=recT(a,h,k);
+  return {type:'mc',prompt:`A reciprocal function has asymptotes ${M(`x = ${neg(h)}`)} and ${M(`y = ${neg(k)}`)}, and ${M(`a = ${neg(a)}`)}. Which equation is it?`,...mc(M(c),[M(recT(a,-h,k)),M(recT(a,k,h)),M(recT(a,h,-k)),M(recT(a,-h,-k))].filter(o=>o!==M(c))),
+  hint:`In ${M('a/(x − h) + k')} the vertical asymptote is ${M('x = h')} (the sign flips inside the parentheses), and the horizontal asymptote is ${M('y = k')}.`,
+  steps:[`${M(`h = ${neg(h)}`)}, so the bottom is ${M(h===0?'x':pd(L(h)))}. ${M(`k = ${neg(k)}`)} is added at the end.`,M(`f(x) = ${c}`)]}},
+ ()=>{const [a,h,k]=rAHK();const opt=(x,y)=>`Domain: all real numbers except ${M(`x = ${neg(x)}`)}. Range: all real numbers except ${M(`y = ${neg(y)}`)}`;
+  const c=opt(h,k),ds=[opt(k,h),opt(-h,k),opt(h,-k),opt(-h,-k)].filter(o=>o!==c);
+  return {type:'mc',prompt:`What are the domain and range?`,eqHTML:recH(a,h,k),...mc(c,ds),
+  hint:`The graph never touches its asymptotes. Domain: every x except the vertical asymptote. Range: every y except the horizontal asymptote.`,
+  steps:[`Vertical asymptote ${M(`x = ${neg(h)}`)}, horizontal asymptote ${M(`y = ${neg(k)}`)}.`,c+'.']}},
+ ()=>{let a,h,k;do{a=pick([1,-1,2,-2,3]);h=ri(-4,4);k=ri(-4,4)}while(Math.abs(k+a)>7||Math.abs(k-a)>7);
+  return {prompt:`The dashed lines are the asymptotes and the dots are on the graph. Write the function as ${M('f(x) = a/(x − h) + k')}.`,graph:recG(a,h,k),fields:[F('a',a),F('h',h),F('k',k)],
+  hint:`Read ${M('h')} from the vertical dashed line and ${M('k')} from the horizontal one. One step right of the vertical asymptote, the graph is ${M('a')} units above (or below) the horizontal asymptote.`,
+  steps:[`Vertical asymptote ${M(`x = ${neg(h)}`)}, horizontal asymptote ${M(`y = ${neg(k)}`)}.`,`At ${M(`x = ${neg(h+1)}`)} the graph is at ${M(`y = ${neg(k+a)}`)}, which is ${M(neg(a))} from ${M(neg(k))}, so ${M(`a = ${neg(a)}`)}.`,M(`f(x) = ${recT(a,h,k)}`)]}},
+ ()=>{const [a,h,k]=rAHK();const c=moves(a,h,k);
+  const ds=[moves(a,-h,k),moves(a,h,-k),moves(-a,h,k),moves(a,-h,-k)].filter(o=>o!==c);
+  return {type:'mc',prompt:`How is this graph transformed from the parent function ${FR('1','x')}?`,eqHTML:recH(a,h,k),...mc(c,ds),
+  hint:`Inside the parentheses the sign flips: ${M('(x − 3)')} moves right 3, ${M('(x + 3)')} moves left 3. The number added at the end moves up or down. A negative ${M('a')} reflects across the x-axis.`,
+  steps:[`${M(`h = ${neg(h)}`)}, ${M(`k = ${neg(k)}`)}, ${M(`a = ${neg(a)}`)}.`,c+'.']}},
+ ()=>{const [a,h,k]=rAHK();let x0;do x0=ri(-6,6);while(x0===h);
+  return {prompt:`Find ${M(`f(${neg(x0)})`)}. A fraction is fine.`,eqHTML:recH(a,h,k),fields:[F(`f(${neg(x0)})`,a+k*(x0-h),x0-h)],
+  hint:`Replace ${M('x')} with ${M(par(x0))}, work out the bottom, divide, then add ${M(neg(k))}.`,
+  steps:[M(`f(${neg(x0)}) = ${neg(a)}/(${neg(x0)} ${h<0?'+':'−'} ${Math.abs(h)})${kterm(k)} = ${neg(a)}/${par(x0-h)}${kterm(k)}`),M(`= ${frac(a+k*(x0-h),x0-h)}`)]}},
+];
+
+/* ---------------- 5.C Graphing Rational Functions ---------------- */
+const fx=(N,D)=>EQH(M('f(x) ='),FX(N,D));
+g['5.C']=[
+ ()=>{const [z,v]=roots(2,-7,7);const m=pick([1,1,2,3,4,-1,-2]),n=pick([1,1,2]);const N=[-m*z,m],D=[-n*v,n];
+  return {prompt:`Find the x-intercept, the vertical asymptote and the horizontal asymptote. A fraction is fine.`,eqHTML:fx(N,D),fields:[F('x-intercept (x = ?)',z),F('vertical asymptote (x = ?)',v),F('horizontal asymptote (y = ?)',m,n)],
+  hint:`x-intercept: top = 0. Vertical asymptote: bottom = 0. Same degree on top and bottom: the horizontal asymptote is the ratio of the leading coefficients.`,
+  steps:[`Top ${M(`${pd(N)} = 0`)} gives ${M(`x = ${neg(z)}`)}.`,`Bottom ${M(`${pd(D)} = 0`)} gives ${M(`x = ${neg(v)}`)}.`,`Both have degree 1: ${M(`y = ${neg(m)}/${par(n)} = ${frac(m,n)}`)}.`]}},
+ ()=>{const [a,b]=roots(2,-7,7);const N=expand(1,[L(a),L(b)]),D=L(a);
+  return {prompt:`This function has a hole and no vertical asymptote. Find the hole and the x-intercept.`,eqHTML:fx(N,D),fields:[F('hole x',a),F('hole y',a-b),F('x-intercept (x = ?)',b)],
+  hint:`Factor the top. A factor that cancels with the bottom makes a hole. Plug the hole's x into what is left to get its y.`,
+  steps:[`${M(`${pd(N)} = ${fd([L(a),L(b)])}`)}. Cancel ${M(fd([L(a)]))}: what is left is ${M(pd(L(b)))}.`,`Hole at ${M(`x = ${neg(a)}`)}: ${M(`y = ${neg(a)} ${b>0?'−':'+'} ${Math.abs(b)} = ${neg(a-b)}`)}, so the hole is ${pt(a,a-b)}.`,`x-intercept: ${M(`x = ${neg(b)}`)} (it is not the hole, so it counts).`]}},
+ ()=>{const [a,b]=roots(2,-6,6);const N=L(a),D=expand(1,[L(a),L(b)]);
+  return {prompt:`Find the vertical asymptote, the hole and the horizontal asymptote. A fraction is fine.`,eqHTML:fx(N,D),fields:[F('vertical asymptote (x = ?)',b),F('hole x',a),F('hole y',1,a-b),F('horizontal asymptote (y = ?)',0)],
+  hint:`Factor the bottom. The factor that cancels with the top gives the hole; the factor that stays gives the vertical asymptote. Bigger degree on the bottom: ${M('y = 0')}.`,
+  steps:[`${M(`${pd(D)} = ${fd([L(a),L(b)])}`)}. Cancel ${M(fd([L(a)]))}: ${FR('1',pd(L(b)))}.`,`Vertical asymptote: ${M(`x = ${neg(b)}`)}. Hole at ${M(`x = ${neg(a)}`)}: ${M(`y = 1/(${neg(a)} ${b>0?'−':'+'} ${Math.abs(b)}) = ${frac(1,a-b)}`)}.`,`Top has degree 1, bottom degree 2: horizontal asymptote ${M('y = 0')}.`]}},
+ ()=>{const [z,a,v]=roots(3,-6,6);const c=pick([1,1,2,3,-1]);const N=expand(c,[L(z),L(a)]),D=expand(1,[L(a),L(v)]);
+  return {prompt:`Find the x-intercept, vertical asymptote, horizontal asymptote and hole. A fraction is fine.`,eqHTML:fx(N,D),fields:[F('x-intercept (x = ?)',z),F('vertical asymptote (x = ?)',v),F('horizontal asymptote (y = ?)',c),F('hole x',a),F('hole y',c*(a-z),a-v)],
+  hint:`Factor top and bottom and cancel. Use the simplified function for the x-intercept, the vertical asymptote and the hole's y. Same degree: ratio of leading coefficients.`,
+  steps:[`${FF(c,[L(z),L(a)],1,[L(a),L(v)])} ${M('=')} ${FF(c,[L(z)],1,[L(v)])}`,`x-intercept ${M(`x = ${neg(z)}`)}; vertical asymptote ${M(`x = ${neg(v)}`)}; horizontal asymptote ${M(`y = ${neg(c)}/1 = ${neg(c)}`)}.`,`Hole at ${M(`x = ${neg(a)}`)}: ${M(`y = ${neg(c)}(${neg(a)} ${z>0?'−':'+'} ${Math.abs(z)}) ÷ (${neg(a)} ${v>0?'−':'+'} ${Math.abs(v)}) = ${frac(c*(a-z),a-v)}`)}.`]}},
+ ()=>{const dn=ri(1,3),dd=ri(1,3),a=pick([1,2,3,4,-2,5]),b=pick([1,2,3,-1,4]);
+  const mk=(d,lc)=>{const A=[];for(let i=0;i<d;i++)A.push(ri(-6,6));A.push(lc);return A};const N=mk(dn,a),D=mk(dd,b);
+  const c=dn<dd?'y = 0':dn===dd?`y = ${frac(a,b)}`:'No horizontal asymptote';
+  const all=['y = 0',`y = ${frac(a,b)}`,'No horizontal asymptote',`y = ${frac(b,a)}`,`x = ${frac(a,b)}`];
+  return {type:'mc',prompt:`What is the horizontal asymptote?`,eqHTML:fx(N,D),...mc(c.startsWith('No')?c:M(c),all.filter(o=>o!==c).map(o=>o.startsWith('No')?o:M(o))),
+  hint:`Compare the degrees. Bottom bigger: ${M('y = 0')}. Same: leading coefficient on top ÷ leading coefficient on the bottom. Top bigger: none.`,
+  steps:[`Top degree ${dn}, bottom degree ${dd}.`,dn<dd?`The bottom is bigger, so ${M('y = 0')}.`:dn===dd?`Same degree: ${M(`y = ${neg(a)}/${par(b)} = ${frac(a,b)}`)}.`:`The top is bigger, so there is no horizontal asymptote.`]}},
+ ()=>{const [p,q,z]=roots(3,-6,6);const hole=Math.random()<.5;const N=hole?expand(1,[L(z),L(p)]):expand(1,[L(z)]),D=expand(1,[L(p),L(q)]);const [lo,hi]=[p,q].sort((x,y)=>x-y);
+  const ex=(...v)=>`All real numbers except ${v.map(x=>M(`x = ${neg(x)}`)).join(' and ')}`;
+  const c=ex(lo,hi),ds=[ex(hole?q:p),ex(z),ex(-lo,-hi),'All real numbers'].filter(o=>o!==c);
+  return {type:'mc',prompt:`What is the domain?`,eqHTML:fx(N,D),...mc(c,ds),
+  hint:`The domain leaves out every x that makes the ORIGINAL bottom 0, including the x of a hole.`,
+  steps:[`Bottom: ${M(`${pd(D)} = ${fd([L(p),L(q)])}`)}, which is 0 at ${M(`x = ${neg(lo)}`)} and ${M(`x = ${neg(hi)}`)}.`,`${hole?`${M(fd([L(p)]))} cancels, so ${M(`x = ${neg(p)}`)} is a hole, but it is still left out of the domain.`:`Both are vertical asymptotes.`} ${c}.`]}},
+ ()=>{const [a,b,z]=roots(3,-6,6);const hole=Math.random()<.5;const N=hole?expand(1,[L(z),L(a)]):expand(1,[L(z)]),D=expand(1,[L(a),L(b)]);
+  const c=hole?'A hole':'A vertical asymptote';
+  return {type:'mc',prompt:`What does the graph have at ${M(`x = ${neg(a)}`)}?`,eqHTML:fx(N,D),...mc(c,[hole?'A vertical asymptote':'A hole','An x-intercept','Nothing special: the graph passes through normally']),
+  hint:`Factor top and bottom. If the factor for ${M(`x = ${neg(a)}`)} cancels, it is a hole. If it stays on the bottom, it is a vertical asymptote.`,
+  steps:[`${FF(1,hole?[L(z),L(a)]:[L(z)],1,[L(a),L(b)])}`,hole?`${M(fd([L(a)]))} is on the top and the bottom, so it cancels: a hole at ${M(`x = ${neg(a)}`)}.`:`${M(fd([L(a)]))} is only on the bottom: a vertical asymptote at ${M(`x = ${neg(a)}`)}.`]}},
+];
+return g;
+})();
+Object.assign(GEN,GEN5);
+
 
 /* ---- Unit 3 review sheets (same format as the teacher's review, new numbers each time) ---- */
 const REVIEW_NAMES={rev3a:'Unit 3 Review, Part 1',rev3b:'Unit 3 Review, Part 2'};
@@ -1595,10 +1855,11 @@ R4.isFactor=()=>{const H=window.G4H;const p=nz(-4,4),g=pick([1,2,3,5,10]),Q=[g*n
 REVIEWS.rev4=[R4.z1,R4.z2,R4.z3,R4.z4, R4.std,R4.std,R4.std,R4.std, R4.sketch,
   W('4.6',GEN4['4.6'][5]),W('4.6',GEN4['4.6'][5]),
   W('4.4',GEN4['4.4'][3]),W('4.3',GEN4['4.3'][3]),R4.divQuad, R4.isFactor];
+const UNIT_TEST={test:'2',test3:'3',test4:'4',test5:'5'};
 function makeSet(sec){
   if(typeof sec==='string'&&sec.startsWith('chk'))return makeCheck(sec);
   if(REVIEWS[sec]){const out=[];for(const g of REVIEWS[sec]){const r=g();(Array.isArray(r)?r:[r]).forEach(q=>out.push(q))}return out}
-  if(sec==='test'||sec==='test3'||sec==='test4'){const u={test:'2',test3:'3',test4:'4'}[sec];const out=[];for(const s of SECTIONS.filter(x=>x.unit===u)){shuffle(GEN[s.id]).slice(0,2).forEach(g=>out.push({...g(),sec:s.id}))}return out}
+  if(UNIT_TEST[sec]){const u=UNIT_TEST[sec];const out=[];for(const s of SECTIONS.filter(x=>x.unit===u)){shuffle(GEN[s.id]).slice(0,2).forEach(g=>out.push({...g(),sec:s.id}))}return out}
   const gens=shuffle(GEN[sec]);const out=[];for(let i=0;i<6;i++)out.push({...gens[i%gens.length](),sec});return out;
 }
 function parseNum(s){s=String(s).trim().replace(/[−–]/g,'-').replace(/\s+/g,'');if(!s)return NaN;
@@ -1710,6 +1971,29 @@ const CONCEPTS4={
  watch:[`The theorem counts all solutions, not just the x-intercepts. Imaginary solutions do not show up on the graph.`,`Imaginary solutions come in pairs, so the number of imaginary zeros is always even.`,`After dividing, check that what is left really is a quadratic you can finish, and then list EVERY zero.`]}
 };
 Object.assign(CONCEPTS,CONCEPTS4);
+const CONCEPTS5={
+'5.1':{big:`A rational expression is a fraction with polynomials on the top and the bottom. You simplify it the same way as a number fraction: factor the top and the bottom, then cancel the factors they share. Multiplying and dividing work the same way. Factor everything first, then cancel.`,
+ rules:[['Simplify','factor the top and the bottom completely, then cancel common factors'],['Only cancel factors',`${M('(x + 2)(x − 1)')} over ${M('(x + 2)')}: the ${M('(x + 2)')} cancels. In ${M('(x + 2)/(x + 5)')} nothing cancels.`],['Multiply','factor every top and bottom, cancel across the whole problem, then multiply what is left'],['Divide','keep the first fraction, change ÷ to ·, flip the second fraction, then multiply'],['Opposites',M('a − x = −(x − a)')+', so they cancel to −1'],['Excluded values','any x that makes an original bottom 0 is not allowed']],
+ ex:{q:`Simplify ${FR('2x³ − 10x² + 12x','6x³ − 6x² − 12x')}.`,steps:[`Take out the GCF: ${FR('2x(x² − 5x + 6)','6x(x² − x − 2)')}`,`Factor: ${FR('2x(x − 2)(x − 3)','6x(x − 2)(x + 1)')}`,`Cancel ${M('2x')} and ${M('(x − 2)')}: ${FR('x − 3','3(x + 1)')}`]},
+ watch:[`Never cancel terms that are added: ${M('(x + 4)/(x + 7)')} is already simplified.`,`Take out the greatest common factor first, including any ${M('x')}, before you factor the trinomial.`,`When dividing, flip the SECOND fraction, not the first, and flip it before you cancel.`]},
+'5.2':{big:`To solve an equation with fractions, get rid of the fractions. If there is one fraction on each side, cross multiply. Otherwise multiply every term by the least common denominator (LCD). Then solve as usual, and check every answer: one that makes a bottom 0 is extraneous and must be crossed out.`,
+ rules:[['Option 1','condense each side into one fraction, then cross multiply'],['Option 2','multiply every term by the LCD, cancel, then solve'],['Finding the LCD','factor every bottom; the LCD uses each factor once (its highest power)'],['Extraneous solution','an answer that makes an original bottom equal 0. Cross it out.'],['Quadratic after clearing','move everything to one side, factor, set each factor to 0']],
+ ex:{q:`Solve ${FR('x','x − 3')} ${M('−')} ${FR('3','x + 1')} ${M('=')} ${FR('12','x² − 2x − 3')}.`,steps:[`${M('x² − 2x − 3 = (x − 3)(x + 1)')}, which is the LCD.`,`Multiply every term by it: ${M('x(x + 1) − 3(x − 3) = 12')}`,`${M('x² − 2x − 3 = 0')}, so ${M('(x − 3)(x + 1) = 0')}: ${M('x = 3')} or ${M('x = −1')}.`,`Both make a bottom 0, so both are extraneous: no solution.`]},
+ watch:[`Multiply EVERY term by the LCD, including whole numbers that have no fraction.`,`Always write down the excluded values (bottoms = 0) before you start, and check your answers against them.`,`Cross multiplying only works when there is exactly one fraction on each side.`]},
+'5.A':{big:`These are geometry problems where the lengths are rational expressions. Use the usual formula (area, perimeter or volume), then simplify. Area and volume mean multiplying, so factor and cancel. Perimeter means adding, so you need a common denominator first.`,
+ rules:[['Rectangle',`area = length × width, perimeter = 2(length + width)`],['Triangle',`area = ½ × base × height, perimeter = add the three sides`],['Box (prism)',`volume = length × width × height`],['Missing side','divide: length = area ÷ width (flip the width and multiply)'],['Adding fractions','factor the bottoms, rewrite each fraction over the LCD, add the tops, then factor and cancel']],
+ ex:{q:`Length ${FR('x + 1','x + 3')}, width ${FR('10','x² + 11x + 24')}. Find the perimeter.`,steps:[`${M('x² + 11x + 24 = (x + 3)(x + 8)')}, which is the LCD.`,`Length + width ${M('=')} ${FR('(x + 1)(x + 8) + 10','(x + 3)(x + 8)')} ${M('=')} ${FR('x² + 9x + 18','(x + 3)(x + 8)')} ${M('=')} ${FR('x + 6','x + 8')}`,`Perimeter ${M('=')} ${FR('2(x + 6)','x + 8')}`]},
+ watch:[`Perimeter of a rectangle is 2 × (length + width): do not forget the 2.`,`To add fractions, the bottoms must match first. You never add the bottoms.`,`Always factor the final top: it often cancels with the bottom.`]},
+'5.B':{big:`The parent reciprocal function is ${M('f(x) = 1/x')}. It has two branches and two asymptotes, lines the graph gets close to but never touches. The form ${M('f(x) = a/(x − h) + k')} moves it: ${M('h')} left or right, ${M('k')} up or down, and ${M('a')} stretches it or flips it.`,
+ rules:[['Vertical asymptote',M('x = h')+' (where the bottom is 0)'],['Horizontal asymptote',M('y = k')+' (the number added at the end)'],[M('(x − h)'),'shifts right '+M('h')+'; '+M('(x + h)')+' shifts left'],[M('+ k'),'shifts up; '+M('− k')+' shifts down'],[M('a'),'stretch by '+M('|a|')+'. Negative '+M('a')+' reflects across the x-axis.'],['Domain','all real numbers except '+M('x = h')],['Range','all real numbers except '+M('y = k')]],
+ ex:{q:`Translated 2 units left and 9 units down. Write the function and its asymptotes.`,steps:[`Left 2 means ${M('(x + 2)')}; down 9 means ${M('− 9')}.`,M('f(x) = 1/(x + 2) − 9'),`Vertical asymptote ${M('x = −2')}, horizontal asymptote ${M('y = −9')}.`]},
+ watch:[`The sign inside the parentheses flips: ${M('(x − 3)')} is 3 to the RIGHT and the asymptote is ${M('x = 3')}.`,`The number added at the end keeps its sign: ${M('− 9')} is the asymptote ${M('y = −9')}.`,`The graph never crosses its asymptotes, which is why those values are left out of the domain and range.`]},
+'5.C':{big:`To graph a rational function, factor the top and the bottom first. A factor that cancels gives a hole. A factor left on the bottom gives a vertical asymptote. Factors left on top give the x-intercepts. The degrees of the top and bottom decide the horizontal asymptote.`,
+ rules:[['Hole','a factor that cancels; find its y by plugging its x into the simplified function'],['Vertical asymptote','a factor still on the bottom after cancelling: set it to 0'],['x-intercept','a factor still on the top after cancelling: set it to 0'],['HA: bottom degree bigger',M('y = 0')],['HA: same degree','leading coefficient on top ÷ leading coefficient on the bottom'],['HA: top degree bigger','no horizontal asymptote'],['Domain','every x except where the ORIGINAL bottom is 0 (vertical asymptotes and holes)']],
+ ex:{q:`Analyze ${FR('x² + 4x','x² + 3x − 4')}.`,steps:[`Factor: ${FR('x(x + 4)','(x + 4)(x − 1)')} ${M('=')} ${FR('x','x − 1')}`,`Hole at ${M('x = −4')}: ${M('y = −4/(−4 − 1) = 4/5')}, so the hole is ${M('(−4, 4/5)')}.`,`Vertical asymptote ${M('x = 1')}, x-intercept ${M('(0, 0)')}, same degree so ${M('y = 1/1 = 1')}.`]},
+ watch:[`Factor BEFORE you look for asymptotes. A factor that cancels is a hole, not an asymptote.`,`A hole's x is still left out of the domain.`,`Find a hole's y with the simplified function. Plugging into the original gives 0/0.`]}
+};
+Object.assign(CONCEPTS,CONCEPTS5);
 
 /* ---------- UI ---------- */
 const app=document.getElementById('app');
@@ -1789,6 +2073,56 @@ const CHECKS={
  {p:`After dividing out the known factors you are left with ${M('x² + 4')}. What are its solutions?`,a:M('x = 2i')+' and '+M('x = −2i'),d:[M('x = 2')+' and '+M('x = −2'),M('x = 4i')+' and '+M('x = −4i'),'It has no solutions'],why:`${M('x² + 4 = 0')} gives ${M('x² = −4')}, so ${M('x = ±2i')}.`},
  {p:`The graph of a polynomial passes through the origin. What must be true?`,a:M('x')+' is a factor',d:[M('(x − 1)')+' is a factor','The constant term is 1','It has no imaginary zeros'],why:`Passing through the origin means ${M('f(0) = 0')}, so 0 is a zero and ${M('x')} is a factor.`},
  {p:`You are given one zero of a polynomial and asked for all the solutions. What do you do?`,a:'Divide by the matching factor, then factor or use the quadratic formula on what is left, and list every zero',d:['Graph it and read the x-intercepts','Set the polynomial equal to 1 and solve','Divide by the zero itself instead of its factor'],why:`Divide by the factor ${M('(x − r)')}, solve the quotient, and list every solution, including imaginary ones.`}
+],
+'5.1':[
+ {p:`Which expression can be simplified by cancelling?`,a:FR('(x + 3)(x − 2)','(x + 3)(x + 5)'),d:[FR('x + 3','x + 5'),FR('x + 3','x'),FR('x² + 3','x + 3')],why:`You can only cancel a factor that multiplies the whole top and the whole bottom. ${M('(x + 3)')} is a factor of both.`},
+ {p:`What is the first step to simplify a rational expression?`,a:'Factor the top and the bottom completely',d:['Cancel the terms that look the same','Multiply the top and the bottom out','Divide the leading coefficients'],why:`You can only see what cancels once everything is factored.`},
+ {p:`How do you divide ${FR('A','B')} ${M('÷')} ${FR('C','D')}?`,a:'Keep the first, flip the second, multiply: '+FR('A','B')+M(' · ')+FR('D','C'),d:['Flip the first, keep the second, multiply','Divide the tops and divide the bottoms','Cross multiply and set equal'],why:`Dividing by a fraction is the same as multiplying by its reciprocal.`},
+ {p:`${M('5 − x')} is the same as which expression?`,a:M('−(x − 5)'),d:[M('x − 5'),M('−(x + 5)'),M('(x + 5)')],why:`Take out −1: ${M('5 − x = −1·(x − 5)')}. So ${M('(5 − x)/(x − 5) = −1')}.`},
+ {p:`Simplify ${FR('x² − 9','x − 3')}.`,a:M('x + 3'),d:[M('x − 3'),M('x + 9'),M('x² − 3')],why:`${M('x² − 9 = (x − 3)(x + 3)')}. Cancel ${M('(x − 3)')} to get ${M('x + 3')}.`},
+ {p:`Which values are excluded for ${FR('x + 1','x² − 4')}?`,a:M('x = 2')+' and '+M('x = −2'),d:[M('x = −1'),M('x = 4'),M('x = 2')+' only'],why:`Excluded values make the bottom 0: ${M('x² − 4 = (x − 2)(x + 2) = 0')} at ${M('x = ±2')}.`},
+ {p:`When you multiply two rational expressions, when should you cancel?`,a:'After factoring, across both fractions, before multiplying out',d:['Only inside each fraction separately','Only after multiplying everything out','Never: just multiply tops and bottoms'],why:`A factor on any top can cancel with the same factor on any bottom. Cancelling first keeps the numbers small.`},
+ {p:`What is the GCF of ${M('6x³ − 6x² − 12x')}?`,a:M('6x'),d:[M('6'),M('x'),M('12x')],why:`Every term has a 6 and at least one ${M('x')}: ${M('6x(x² − x − 2)')}.`}
+],
+'5.2':[
+ {p:`What is an extraneous solution?`,a:'An answer from the algebra that makes an original bottom equal 0',d:['An answer that is a fraction','The larger of two answers','An answer that is negative'],why:`Dividing by 0 is not allowed, so an answer that makes a bottom 0 must be crossed out.`},
+ {p:`When can you cross multiply?`,a:'When there is exactly one fraction on each side of the equal sign',d:['Any time there is a fraction','Only when the bottoms are the same','Only when there are no x’s on the bottom'],why:`Cross multiplying needs the form ${FR('a','b')} ${M('=')} ${FR('c','d')}. Otherwise condense first, or multiply by the LCD.`},
+ {p:`You multiply every term by the LCD. What happens to a plain number like ${M('2')} with no fraction?`,a:'It gets multiplied by the whole LCD too',d:['It stays the same','It disappears','It goes on the bottom'],why:`EVERY term is multiplied by the LCD, including whole numbers.`},
+ {p:`What is the LCD of ${FR('1','x − 2')}, ${FR('3','x + 4')} and ${FR('5','x² + 2x − 8')}?`,a:M('(x − 2)(x + 4)'),d:[M('(x − 2)(x + 4)(x² + 2x − 8)'),M('x² + 2x − 8 + x − 2'),M('(x − 2)')],why:`${M('x² + 2x − 8 = (x − 2)(x + 4)')}, which already contains both other bottoms.`},
+ {p:`You solve ${FR('x','x − 3')} ${M('= 1 +')} ${FR('3','x − 3')} and get ${M('x = 3')}. What is the answer?`,a:'No solution: '+M('x = 3')+' is extraneous',d:[M('x = 3'),M('x = −3'),M('x = 0')],why:`${M('x = 3')} makes ${M('x − 3 = 0')}, so it is crossed out. Nothing is left.`},
+ {p:`Solve ${FR('4','x')} ${M('=')} ${FR('2','3')}.`,a:M('x = 6'),d:[M('x = 8/3'),M('x = 3/2'),M('x = 12')],why:`Cross multiply: ${M('2x = 12')}, so ${M('x = 6')}.`},
+ {p:`After clearing the fractions you get ${M('x² − x − 6 = 0')}. What next?`,a:'Factor: '+M('(x − 3)(x + 2) = 0')+', then check each answer against the bottoms',d:['Divide both sides by '+M('x'),'Take the square root of both sides','Stop: '+M('x = 6')],why:`Move everything to one side, factor, set each factor to 0, and then check for extraneous answers.`},
+ {p:`When should you write down the excluded values?`,a:'At the start, by setting each original bottom equal to 0',d:['Only if you get two answers','Never: the algebra handles it','After you cross multiply, from the new equation'],why:`The excluded values come from the ORIGINAL bottoms. Writing them first makes extraneous answers easy to spot.`}
+],
+'5.A':[
+ {p:`What is the formula for the perimeter of a rectangle?`,a:M('2(length + width)'),d:[M('length × width'),M('length + width'),M('½ × length × width')],why:`Go around the rectangle: two lengths and two widths.`},
+ {p:`A rectangle's area and width are rational expressions. How do you find the length?`,a:'Area ÷ width: flip the width and multiply',d:['Area × width','Area − width','Width ÷ area'],why:`area = length × width, so length = area ÷ width.`},
+ {p:`What do you need before you add ${FR('3','x + 1')} ${M('+')} ${FR('2','x − 4')}?`,a:'A common denominator: '+M('(x + 1)(x − 4)'),d:['Nothing: add tops and add bottoms','Cross multiply','Flip the second fraction'],why:`Fractions can only be added when their bottoms match.`},
+ {p:`What is the area of a triangle?`,a:M('½ × base × height'),d:[M('base × height'),M('base + height'),M('2 × base × height')],why:`A triangle is half of a rectangle with the same base and height.`},
+ {p:`What is the volume of a rectangular box (prism)?`,a:M('length × width × height'),d:[M('length + width + height'),M('2(length + width + height)'),M('½ × length × width × height')],why:`Volume multiplies all three dimensions.`},
+ {p:`To find an area you multiply ${FR('x + 2','x − 3')} ${M('·')} ${FR('x − 3','x + 5')}. What do you get?`,a:FR('x + 2','x + 5'),d:[FR('x² − x − 6','x² + 2x − 15'),FR('x + 2','x − 3'),M('1')],why:`${M('(x − 3)')} is on a top and a bottom, so it cancels.`},
+ {p:`You added two sides and got ${FR('x² + 9x + 18','(x + 3)(x + 8)')}. What should you do next?`,a:'Factor the top and cancel: '+FR('x + 6','x + 8'),d:['Nothing: it is finished','Cancel the '+M('x²')+' with the '+M('x'),'Multiply the bottom out'],why:`${M('x² + 9x + 18 = (x + 3)(x + 6)')}, and ${M('(x + 3)')} cancels.`},
+ {p:`When you add ${FR('a','x + 3')} ${M('+')} ${FR('b','x + 3')}, what is the bottom of the answer?`,a:M('x + 3'),d:[M('2x + 6'),M('(x + 3)²'),M('x + 6')],why:`Same bottoms: add the tops and keep the bottom. You never add the bottoms.`}
+],
+'5.B':[
+ {p:`What are the asymptotes of ${M('f(x) = 1/(x − 4) + 2')}?`,a:M('x = 4')+' and '+M('y = 2'),d:[M('x = −4')+' and '+M('y = 2'),M('x = 2')+' and '+M('y = 4'),M('x = 4')+' and '+M('y = −2')],why:`The bottom is 0 at ${M('x = 4')}. The number added at the end gives ${M('y = 2')}.`},
+ {p:`How is ${M('f(x) = 1/(x + 5)')} moved from ${M('1/x')}?`,a:'5 units left',d:['5 units right','5 units up','5 units down'],why:`Inside the parentheses the sign flips: ${M('(x + 5)')} moves the graph 5 to the left.`},
+ {p:`What does a negative ${M('a')} do in ${M('a/(x − h) + k')}?`,a:'Reflects the graph across the x-axis',d:['Shifts it left','Shifts it down','Reflects it across the y-axis only after a shift'],why:`A negative ${M('a')} flips the branches to the other two corners.`},
+ {p:`What is the domain of ${M('f(x) = 3/(x + 2) − 1')}?`,a:'All real numbers except '+M('x = −2'),d:['All real numbers except '+M('x = 2'),'All real numbers except '+M('x = −1'),'All real numbers'],why:`The bottom ${M('x + 2')} is 0 at ${M('x = −2')}, the vertical asymptote.`},
+ {p:`What is the range of ${M('f(x) = 3/(x + 2) − 1')}?`,a:'All real numbers except '+M('y = −1'),d:['All real numbers except '+M('y = 1'),'All real numbers except '+M('y = −2'),'All real numbers'],why:`The graph never reaches its horizontal asymptote ${M('y = −1')}.`},
+ {p:`A reciprocal function is translated 3 units up. What changes in its equation?`,a:M('+ 3')+' is added at the end',d:[M('(x − 3)')+' on the bottom',M('(x + 3)')+' on the bottom','The top becomes 3'],why:`Up and down moves are added outside the fraction: ${M('+ k')}.`},
+ {p:`Vertically stretched by a factor of 4: what is ${M('a')}?`,a:M('4'),d:[M('1/4'),M('−4'),M('0')],why:`The stretch factor goes on top: ${M('4/x')}.`},
+ {p:`Which function has asymptotes ${M('x = −7')} and ${M('y = 0')}?`,a:M('1/(x + 7)'),d:[M('1/(x − 7)'),M('1/x − 7'),M('1/x + 7')],why:`${M('x = −7')} needs ${M('(x + 7)')} on the bottom, and nothing added at the end means ${M('y = 0')}.`}
+],
+'5.C':[
+ {p:`After factoring, a factor appears on the top and the bottom and cancels. What does the graph have there?`,a:'A hole',d:['A vertical asymptote','An x-intercept','A horizontal asymptote'],why:`A cancelled factor makes the function undefined at one single point: a hole.`},
+ {p:`What is the horizontal asymptote when the bottom has a bigger degree than the top?`,a:M('y = 0'),d:['No horizontal asymptote',M('y = 1'),'The ratio of the leading coefficients'],why:`The bottom grows faster, so the fraction shrinks toward 0.`},
+ {p:`What is the horizontal asymptote of ${FR('3x − 1','2x + 5')}?`,a:M('y = 3/2'),d:[M('y = 0'),M('y = −1/5'),'None'],why:`Same degree: leading coefficients ${M('3 ÷ 2')}.`},
+ {p:`What is the horizontal asymptote of ${FR('x² − x − 6','x')}?`,a:'None',d:[M('y = 0'),M('y = 1'),M('y = −6')],why:`The top has a bigger degree than the bottom, so there is no horizontal asymptote.`},
+ {p:`${FR('x + 3','x² − 9')}: what happens at ${M('x = −3')}?`,a:'A hole',d:['A vertical asymptote','An x-intercept','Nothing'],why:`${M('x² − 9 = (x − 3)(x + 3)')}. The ${M('(x + 3)')} cancels, so ${M('x = −3')} is a hole. ${M('x = 3')} is the vertical asymptote.`},
+ {p:`How do you find the y-coordinate of a hole?`,a:'Plug its x into the simplified function',d:['Plug its x into the original function','It is always 0','Use the horizontal asymptote'],why:`The original gives 0/0. The simplified function gives the height of the missing point.`},
+ {p:`Does the x of a hole belong to the domain?`,a:'No: it makes the original bottom 0',d:['Yes: the factor cancelled','Only if the hole is on the x-axis','Only if there is no vertical asymptote'],why:`The function is still undefined there, so the domain leaves it out.`},
+ {p:`Where are the x-intercepts of a rational function?`,a:'Where the top of the simplified function is 0',d:['Where the bottom is 0','At the horizontal asymptote','Where the original top and bottom are both 0'],why:`The fraction is 0 when its top is 0 (and the bottom is not).`}
 ]
 };
 const CHECK_N=4,CHECK_PASS=75;
@@ -1800,15 +2134,16 @@ const gated=()=>!OWNER&&!unlockedHere();
 function checkPassed(l){const k='chk'+l;const me=(ME||'').toLowerCase()||null;
   const ps=finishedFor(k,me).map(a=>a.pct);if(!me){const lp=local.get()[k];if(lp!=null)ps.push(lp)}
   return ps.length>0&&Math.max(...ps)>=CHECK_PASS}
+const unitChecks=u=>Object.keys(CHECKS).filter(l=>l[0]===u);
 function gateFor(sec){
   if(!gated())return null;
   if(CHECKS[sec]&&!checkPassed(sec))return {kind:'lesson',lesson:sec};
-  if(sec==='test4'){const m=Object.keys(CHECKS).filter(l=>!checkPassed(l));if(m.length)return {kind:'test',missing:m}}
+  if(UNIT_TEST[sec]){const u=UNIT_TEST[sec],m=unitChecks(u).filter(l=>!checkPassed(l));if(m.length)return {kind:'test',unit:u,missing:m}}
   return null;
 }
 const fmtRead=secs=>!secs?'no reading logged':secs<60?`${secs} sec`:`${Math.round(secs/60)} min`;
-const isTest=sec=>sec==='test'||sec==='test3'||sec==='test4'||!!REVIEW_NAMES[sec];
-const unitOf=sec=>isCheck(sec)?sec[3]:sec==='test'?'2':sec==='test3'?'3':sec==='test4'?'4':REVIEW_NAMES[sec]?((sec.match(/\d/)||['3'])[0]):sec[0];
+const isTest=sec=>!!UNIT_TEST[sec]||!!REVIEW_NAMES[sec];
+const unitOf=sec=>isCheck(sec)?sec[3]:UNIT_TEST[sec]?UNIT_TEST[sec]:REVIEW_NAMES[sec]?((sec.match(/\d/)||['3'])[0]):sec[0];
 const secObj=sec=>SECTIONS.find(s=>s.id===sec);
 const secName=sec=>isCheck(sec)?`${sec.slice(3)} ${secObj(sec.slice(3)).title}: concept check`:REVIEW_NAMES[sec]?REVIEW_NAMES[sec]:isTest(sec)?`${UNITS[unitOf(sec)].name} practice test`:`${sec} ${secObj(sec).title}`;
 const title=secName;
@@ -2003,7 +2338,7 @@ function home(){
   <div class="duo">
     <button class="concard" id="toconcepts"><span class="eyebrow">Start here</span><strong>${U.name} key concepts</strong><span class="d">Rules, a worked example and common mistakes for each lesson, ${first} to ${last}.${CHECKS[first]?' Each lesson ends with a short concept check that unlocks its practice. Your reading time is recorded.':''}</span><span class="go">Read →</span></button>
     ${(()=>{const pz=pausedFor(U.test);return pz?`<div class="test"><div><h2>Test in progress</h2><p>${pz.done} of ${pz.total} answered. Pick up where you stopped. ${bt!=null?`Best so far: ${bt}%.`:''}</p></div><div class="actions"><button class="btn" id="resumetest">Resume test</button><button class="btn ghost" style="color:inherit" data-go="${U.test}">Start a new one</button></div></div>`
-    :gateFor(U.test)?`<div class="test"><div><h2>Practice test</h2><p>Locked until you pass the concept check for every lesson (${Object.keys(CHECKS).filter(checkPassed).length} of ${Object.keys(CHECKS).length} passed).</p></div><button class="btn" data-go="${U.test}">What is left</button></div>`
+    :gateFor(U.test)?`<div class="test"><div><h2>Practice test</h2><p>Locked until you pass the concept check for every lesson (${unitChecks(UNIT).filter(checkPassed).length} of ${unitChecks(UNIT).length} passed).</p></div><button class="btn" data-go="${U.test}">What is left</button></div>`
     :`<div class="test"><div><h2>Practice test</h2><p>${secs.length*2} questions, 2 from each lesson. ${bt!=null?`Best so far: ${bt}%.`:''}</p></div><button class="btn" data-go="${U.test}">Start test</button></div>`})()}
   </div>
   ${U.reviews?`<h2 class="sub">Unit review practice</h2><p class="tip" style="margin:-4px 0 10px">${U.reviews.length>1?`R1 and R2 follow the teacher's ${U.name} review sheet. ± drills the sign rules.`:`Follows the teacher's ${U.name} test review sheet, question by question.`} New numbers every time.</p>
@@ -2029,7 +2364,7 @@ function concepts(u,jump,why){
   <div class="bar"><button class="btn ghost" id="back">← All lessons</button><span class="eyebrow">${U.name} key concepts</span></div>
   <div class="head"><h1>${U.name}: ${U.title}</h1><p class="lede">One block per lesson: the big idea, the rules to know, a worked example and the mistakes that cost points. Read a block, then ${Object.keys(CHECKS).includes(secs[0].id)?'pass its short concept check to unlock the practice':'practice that lesson'}.</p></div>
   <div class="callout"><strong>Your reading time is recorded.</strong> The time you spend on each lesson here, and your concept check results, are saved to your progress log and your parent can see them.</div>
-  ${why==='lesson'?`<div class="callout"><strong>${jump} practice is locked.</strong> Read the ${jump} block below, then take its concept check (${CHECK_N} questions, closed book, ${Math.ceil(CHECK_PASS*CHECK_N/100)} right to pass).</div>`:why==='test'?`<div class="callout"><strong>The ${U.name} practice test is locked.</strong> It opens once you pass the concept check for every lesson. Still to pass: ${Object.keys(CHECKS).filter(l=>!checkPassed(l)).join(', ')}.</div>`:why==='retry'?`<div class="callout"><strong>Reread ${jump}, then try the check again.</strong> The questions come from a pool, so you will see new ones.</div>`:''}
+  ${why==='lesson'?`<div class="callout"><strong>${jump} practice is locked.</strong> Read the ${jump} block below, then take its concept check (${CHECK_N} questions, closed book, ${Math.ceil(CHECK_PASS*CHECK_N/100)} right to pass).</div>`:why==='test'?`<div class="callout"><strong>The ${U.name} practice test is locked.</strong> It opens once you pass the concept check for every lesson. Still to pass: ${unitChecks(u).filter(l=>!checkPassed(l)).join(', ')}.</div>`:why==='retry'?`<div class="callout"><strong>Reread ${jump}, then try the check again.</strong> The questions come from a pool, so you will see new ones.</div>`:''}
   <nav class="jump" aria-label="Lessons">${secs.map(s=>`<button class="fbtn" data-jump="${s.id}">${s.id}</button>`).join('')}</nav>
   <div class="concepts">${secs.map(s=>{const c=CONCEPTS[s.id];return `
     <section class="concept" id="c-${s.id.replace('.','-')}" data-sec="${s.id}">
@@ -2062,7 +2397,7 @@ function pausedFor(sec){
   const done=(p.res||[]).filter(Boolean).length;if(done<1||done>=p.qs.length)return null;
   return {...p,done,total:p.qs.length};
 }
-function blocked(g){if(g.kind==='lesson')concepts(unitOf(g.lesson),g.lesson,'lesson');else concepts('4',g.missing[0],'test')}
+function blocked(g){if(g.kind==='lesson')concepts(unitOf(g.lesson),g.lesson,'lesson');else concepts(g.unit||'4',g.missing[0],'test')}
 function start(sec){const g=gateFor(sec);if(g)return blocked(g);leaveConcepts();clearPaused(sec);S={sec,qs:makeSet(sec),i:0,res:[],items:[],started:Date.now(),ref:null};VIEW='quiz';show();window.scrollTo(0,0)}
 function resume(sec){
   const g=gateFor(sec);if(g)return blocked(g);
@@ -2074,8 +2409,8 @@ function resume(sec){
 const openTest=sec=>pausedFor(sec)?resume(sec):start(sec);
 const KEYS=[['^2','x²'],['^3','x³'],['^','^'],['(','('],[')',')']];
 function fieldHTML(f,j){
-  if(f.kind==='expr'){const keys=KEYS.concat(/y/.test(f.ans)?[['y','y']]:[]);
-    return `<div class="field wide"><label for="f${j}">${f.label}</label><input id="f${j}" class="exin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${f.mode==='factored'?'e.g. 2(x+3)(x-1)':'e.g. 3x^2-5x+2'}">
+  if(f.kind==='expr'){const keys=KEYS.concat(/y/.test(f.ans)?[['y','y']]:[]).concat(f.mode==='lowest'?[['/','/']]:[]);
+    return `<div class="field wide"><label for="f${j}">${f.label}</label><input id="f${j}" class="exin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${f.mode==='factored'?'e.g. 2(x+3)(x-1)':f.mode==='lowest'?'e.g. (x+3)/(x-2)':'e.g. 3x^2-5x+2'}">
     <div class="keys">${keys.map(([ins,lab])=>`<button type="button" class="key" data-ins="${esc(ins)}" data-for="f${j}">${lab}</button>`).join('')}</div><div class="preview" id="pv${j}" aria-live="polite"></div></div>`}
   return `<div class="field"><label for="f${j}">${f.label}</label><input id="f${j}" type="text" autocomplete="off" spellcheck="false" inputmode="text"></div>`;
 }
@@ -2230,7 +2565,7 @@ function progress(){
   else{
     body=`
     <div class="stats"><div><span class="big2">${rows.length}</span><span class="d">sets started</span></div><div><span class="big2">${fin.length}</span><span class="d">sets finished</span></div><div><span class="big2">${qCount}</span><span class="d">questions answered</span></div><div><span class="big2">${avg==null?'–':avg+'%'}</span><span class="d">average score</span></div></div>
-    ${unitTable('4')}${unitTable('3')}${unitTable('2')}
+    ${unitTable('5')}${unitTable('4')}${unitTable('3')}${unitTable('2')}
     <h2 class="sub">Every set</h2>
     ${rows.length?`<div class="hist">${rows.map(a=>{
       const items=(a.items||[]).filter(Boolean);const miss=items.filter(x=>x.r!=='first');
@@ -2262,7 +2597,7 @@ function progress(){
 
 /* ---- tests and weak spots ---- */
 const SKIP_MIN=3,MIN_Q=5;
-const isUnitTest=sec=>sec==='test'||sec==='test3'||sec==='test4';
+const isUnitTest=sec=>!!UNIT_TEST[sec];
 const minsOf=a=>Math.max(0,((a.updatedAt||0)-(a.startedAt||0))/60000);
 const skipped=a=>!!(a.finished&&isTest(a.sec)&&a.total>=10&&minsOf(a)<SKIP_MIN);
 const dur=a=>{const m=Math.round(minsOf(a));return m>=180?'paused':m<1?'under 1 min':m+' min'};
